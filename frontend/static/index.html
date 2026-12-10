@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karakter Oluştur — Dungeon Master AI</title>
+  <meta name="description" content="LLM destekli DnD tarzı RPG oyununda karakterini oluştur ve maceraya başla." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════
+       RESET & TOKENS
+    ═══════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #07070f;
+      --surface:      #0f0f1a;
+      --surface-2:    #161625;
+      --surface-3:    #1e1e30;
+      --border:       #2a2a45;
+      --border-glow:  #4a3f8a;
+
+      --gold:         #c9a84c;
+      --gold-light:   #f0d178;
+      --gold-dim:     #6b5520;
+      --gold-glow:    rgba(201,168,76,0.25);
+
+      --purple:       #7c3aed;
+      --purple-light: #a78bfa;
+      --purple-dark:  #4c1d95;
+
+      --red:          #dc2626;
+      --green:        #16a34a;
+      --blue:         #2563eb;
+      --amber:        #d97706;
+      --teal:         #0891b2;
+      --rose:         #be185d;
+
+      --text:         #e8e6f0;
+      --text-muted:   #7a7890;
+      --text-faint:   #3f3d52;
+
+      --radius-sm:    6px;
+      --radius:       12px;
+      --radius-lg:    18px;
+      --radius-xl:    24px;
+      --transition:   0.25s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Crimson Text', Georgia, serif;
+      font-size: 17px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ═══════════════════════════════
+       CANVAS BACKGROUND
+    ═══════════════════════════════ */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ═══════════════════════════════
+       LAYOUT
+    ═══════════════════════════════ */
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ═══════════════════════════════
+       HEADER
+    ═══════════════════════════════ */
+    header {
+      text-align: center;
+      padding: 56px 0 40px;
+    }
+
+    .masthead-icon {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 0 18px var(--gold));
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-8px); }
+    }
+
+    .masthead-title {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, #a07820 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+    }
+
+    .masthead-sub {
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.3em;
+      color: var(--text-muted);
+      margin-top: 6px;
+      text-transform: uppercase;
+    }
+
+    .divider {
+      width: 240px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 20px auto 0;
+    }
+
+    /* ═══════════════════════════════
+       PROGRESS BAR
+    ═══════════════════════════════ */
+    .progress-track {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 40px;
+    }
+
+    .progress-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .progress-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      transition: var(--transition);
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+    }
+
+    .progress-step.active .progress-dot {
+      border-color: var(--gold);
+      background: var(--gold-dim);
+      color: var(--gold-light);
+      box-shadow: 0 0 16px var(--gold-glow);
+    }
+
+    .progress-step.done .progress-dot {
+      border-color: var(--green);
+      background: rgba(22,163,74,0.2);
+      color: #4ade80;
+    }
+
+    .progress-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .progress-step.active .progress-label { color: var(--gold); }
+    .progress-step.done .progress-label   { color: #4ade80; }
+
+    .progress-line {
+      flex: 1;
+      max-width: 60px;
+      height: 2px;
+      background: var(--border);
+      margin-top: 17px;
+      border-radius: 2px;
+      transition: var(--transition);
+    }
+    .progress-line.done { background: var(--green); }
+
+    /* ═══════════════════════════════
+       SECTION CARD
+    ═══════════════════════════════ */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 36px 40px;
+      margin-bottom: 28px;
+      transition: border-color var(--transition);
+    }
+
+    .section-card.active-section {
+      border-color: var(--border-glow);
+      box-shadow: 0 0 40px rgba(74,63,138,0.15), 0 8px 40px rgba(0,0,0,0.5);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .step-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-dim);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .section-hint {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-left: auto;
+      font-style: italic;
+    }
+
+    /* ═══════════════════════════════
+       NAME INPUT
+    ═══════════════════════════════ */
+    .name-input-wrap {
+      position: relative;
+    }
+
+    .name-input-icon {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.3rem;
+      pointer-events: none;
+    }
+
+    #char-name {
+      width: 100%;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px 16px 56px;
+      font-family: 'Cinzel', serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      transition: var(--transition);
+      letter-spacing: 0.05em;
+    }
+
+    #char-name::placeholder { color: var(--text-faint); font-weight: 400; }
+    #char-name:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 20px var(--gold-glow);
+      background: var(--surface-3);
+    }
+
+    .name-counter {
+      text-align: right;
+      font-size: 0.78rem;
+      color: var(--text-faint);
+      margin-top: 6px;
+    }
+
+    /* ═══════════════════════════════
+       RACE & CLASS GRIDS
+    ═══════════════════════════════ */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .card-grid { grid-template-columns: repeat(2, 1fr); }
+      .section-card { padding: 24px 20px; }
+    }
+
+    .choice-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 16px 18px;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .choice-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--card-color, transparent);
+      opacity: 0;
+      transition: opacity var(--transition);
+      border-radius: inherit;
+    }
+
+    .choice-card:hover { transform: translateY(-3px); border-color: var(--gold-dim); }
+    .choice-card:hover::before { opacity: 0.06; }
+
+    .choice-card.selected {
+      border-color: var(--card-color, var(--gold)) !important;
+      background: var(--surface-3);
+      box-shadow: 0 0 24px var(--card-shadow, var(--gold-glow));
+    }
+    .choice-card.selected::before { opacity: 0.12; }
+
+    .card-icon {
+      font-size: 2.4rem;
+      display: block;
+      margin-bottom: 10px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6));
+    }
+
+    .card-name {
+      font-family: 'Cinzel', serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      font-style: italic;
+    }
+
+    .card-bonus {
+      margin-top: 10px;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.73rem;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      display: inline-block;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      color: var(--gold);
+    }
+
+    .choice-card.selected .card-bonus {
+      border-color: var(--card-color, var(--gold));
+      color: var(--card-color, var(--gold));
+    }
+
+    .card-check {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--card-color, var(--gold));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      opacity: 0;
+      transform: scale(0);
+      transition: var(--transition);
+    }
+    .choice-card.selected .card-check { opacity: 1; transform: scale(1); }
+
+    /* ═══════════════════════════════
+       STATS PANEL
+    ═══════════════════════════════ */
+    .stats-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .roll-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-3);
+      border: 2px solid var(--gold-dim);
+      border-radius: var(--radius);
+      padding: 10px 22px;
+      color: var(--gold);
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .roll-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: var(--gold-dim);
+      box-shadow: 0 0 20px var(--gold-glow);
+      transform: translateY(-2px);
+    }
+
+    .roll-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .d20-icon {
+      font-size: 1.4rem;
+      display: inline-block;
+      transition: transform 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .d20-icon.rolling { animation: spin-d20 0.8s ease-in-out; }
+
+    @keyframes spin-d20 {
+      0%   { transform: rotate(0deg) scale(1); }
+      40%  { transform: rotate(360deg) scale(1.3); }
+      70%  { transform: rotate(700deg) scale(0.9); }
+      100% { transform: rotate(720deg) scale(1); }
+    }
+
+    .roll-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'Crimson Text', serif;
+      font-weight: 400;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-item.rolling {
+      animation: stat-pulse 0.8s ease-in-out;
+    }
+
+    @keyframes stat-pulse {
+      0%,100% { transform: scale(1);    background: var(--surface-2); }
+      50%      { transform: scale(1.05); background: var(--surface-3); }
+    }
+
+    .stat-name {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: 'Cinzel', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 6px;
+      transition: var(--transition);
+    }
+
+    .stat-modifier {
+      font-family: 'Cinzel', serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      border-radius: 20px;
+      padding: 2px 12px;
+      display: inline-block;
+    }
+
+    .stat-modifier.positive { background: rgba(22,163,74,0.2); color: #4ade80; border: 1px solid rgba(22,163,74,0.3); }
+    .stat-modifier.neutral  { background: rgba(100,100,150,0.2); color: var(--text-muted); border: 1px solid var(--border); }
+    .stat-modifier.negative { background: rgba(220,38,38,0.2); color: #f87171; border: 1px solid rgba(220,38,38,0.3); }
+
+    .stat-bar-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    /* ═══════════════════════════════
+       ORIGIN CARDS
+    ═══════════════════════════════ */
+    .origin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) { .origin-grid { grid-template-columns: 1fr; } }
+
+    .origin-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .origin-card:hover { transform: translateY(-4px); border-color: var(--purple); }
+
+    .origin-card.selected {
+      border-color: var(--purple-light);
+      background: var(--surface-3);
+      box-shadow: 0 0 30px rgba(124,58,237,0.2);
+    }
+
+    .origin-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(124,58,237,0.08), transparent);
+      opacity: 0;
+      transition: opacity var(--transition);
+      pointer-events: none;
+    }
+    .origin-card.selected::after,
+    .origin-card:hover::after { opacity: 1; }
+
+    .origin-icon {
+      font-size: 2.6rem;
+      display: block;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 2px 10px rgba(0,0,0,0.8));
+    }
+
+    .origin-name {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    .origin-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      font-style: italic;
+      margin-bottom: 14px;
+    }
+
+    .origin-quest {
+      font-size: 0.8rem;
+      color: var(--purple-light);
+      background: rgba(124,58,237,0.12);
+      border: 1px solid rgba(124,58,237,0.25);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      line-height: 1.45;
+    }
+
+    .origin-quest::before { content: '🎯 '; }
+
+    /* ═══════════════════════════════
+       SUMMARY BAR
+    ═══════════════════════════════ */
+    .summary-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .summary-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      font-family: 'Cinzel', serif;
+    }
+
+    .summary-value {
+      font-family: 'Cinzel', serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .summary-value.empty { color: var(--text-faint); font-style: italic; font-family: 'Crimson Text', serif; }
+
+    .summary-divider {
+      width: 1px;
+      height: 40px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    /* ═══════════════════════════════
+       CTA BUTTON
+    ═══════════════════════════════ */
+    .cta-wrap {
+      text-align: center;
+      padding-top: 12px;
+    }
+
+    #begin-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(135deg, #5b2d00 0%, #7a3d00 50%, #5b2d00 100%);
+      border: 2px solid var(--gold-dim);
+      border-radius: var(--radius-lg);
+      padding: 18px 56px;
+      font-family: 'Cinzel', serif;
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+      cursor: pointer;
+      transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+      text-transform: uppercase;
+      overflow: hidden;
+    }
+
+    #begin-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    #begin-btn span { position: relative; z-index: 1; }
+
+    #begin-btn:not(:disabled):hover {
+      border-color: var(--gold);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 48px rgba(201,168,76,0.4), 0 0 80px rgba(201,168,76,0.15);
+    }
+
+    #begin-btn:not(:disabled):hover::before { opacity: 0.15; }
+    #begin-btn:not(:disabled):hover { color: var(--gold-light); }
+
+    #begin-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    #begin-btn:not(:disabled):active { transform: translateY(-1px); }
+
+    .btn-icon { font-size: 1.4rem; }
+
+    /* ═══════════════════════════════
+       VALIDATION HINT
+    ═══════════════════════════════ */
+    .validation-hint {
+      margin-top: 16px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      text-align: center;
+      font-style: italic;
+      min-height: 22px;
+      transition: var(--transition);
+    }
+
+    .validation-hint.error { color: #f87171; }
+    .validation-hint.success { color: #4ade80; }
+
+    /* ═══════════════════════════════
+       TOAST NOTIFICATION
+    ═══════════════════════════════ */
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      z-index: 1000;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      font-size: 0.9rem;
+      max-width: 320px;
+      transform: translateY(120%);
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    }
+    #toast.show { transform: translateY(0); }
+    #toast.success { border-color: var(--green); color: #4ade80; }
+    #toast.error   { border-color: var(--red); color: #f87171; }
+    #toast.info    { border-color: var(--gold); color: var(--gold-light); }
+
+    /* ═══════════════════════════════
+       LOADING OVERLAY
+    ═══════════════════════════════ */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(7,7,15,0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    #loading-overlay.show { opacity: 1; pointer-events: all; }
+
+    .loading-rune {
+      font-size: 4rem;
+      animation: spin-rune 2s linear infinite;
+    }
+
+    @keyframes spin-rune {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      color: var(--gold);
+      letter-spacing: 0.2em;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Animated starfield background -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Loading overlay -->
+  <div id="loading-overlay">
+    <span class="loading-rune">⚙</span>
+    <p class="loading-text">KAYIT OLUŞTURULUYOR...</p>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <div class="page-wrap">
+
+    <!-- ══════════ HEADER ══════════ -->
+    <header>
+      <span class="masthead-icon">⚔</span>
+      <h1 class="masthead-title">Dungeon Master AI</h1>
+      <p class="masthead-sub">Karakter Oluşturma</p>
+      <div class="divider"></div>
+    </header>
+
+    <!-- ══════════ PROGRESS ══════════ -->
+    <nav class="progress-track" aria-label="İlerleme">
+      <div class="progress-step active" id="prog-1">
+        <div class="progress-dot">1</div>
+        <span class="progress-label">İsim</span>
+      </div>
+      <div class="progress-line" id="pline-1"></div>
+      <div class="progress-step" id="prog-2">
+        <div class="progress-dot">2</div>
+        <span class="progress-label">Irk</span>
+      </div>
+      <div class="progress-line" id="pline-2"></div>
+      <div class="progress-step" id="prog-3">
+        <div class="progress-dot">3</div>
+        <span class="progress-label">Sınıf</span>
+      </div>
+      <div class="progress-line" id="pline-3"></div>
+      <div class="progress-step" id="prog-4">
+        <div class="progress-dot">4</div>
+        <span class="progress-label">İstatistikler</span>
+      </div>
+      <div class="progress-line" id="pline-4"></div>
+      <div class="progress-step" id="prog-5">
+        <div class="progress-dot">5</div>
+        <span class="progress-label">Köken</span>
+      </div>
+    </nav>
+
+    <!-- ══════════ STEP 1: NAME ══════════ -->
+    <section class="section-card active-section" id="section-name">
+      <div class="section-header">
+        <div class="step-badge">1</div>
+        <h2 class="section-title">Karakterini Adlandır</h2>
+        <span class="section-hint">Bu adla anılacaksın</span>
+      </div>
+      <div class="name-input-wrap">
+        <span class="name-input-icon">🏷</span>
+        <input
+          id="char-name"
+          type="text"
+          placeholder="Adını gir, kahraman…"
+          maxlength="40"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Karakter adı"
+        />
+      </div>
+      <p class="name-counter"><span id="name-count">0</span>/40</p>
+    </section>
+
+    <!-- ══════════ STEP 2: RACE ══════════ -->
+    <section class="section-card" id="section-race">
+      <div class="section-header">
+        <div class="step-badge">2</div>
+        <h2 class="section-title">Irkını Seç</h2>
+        <span class="section-hint">Irk, başlangıç istatistiklerini etkiler</span>
+      </div>
+      <div class="card-grid" id="race-grid"></div>
+    </section>
+
+    <!-- ══════════ STEP 3: CLASS ══════════ -->
+    <section class="section-card" id="section-class">
+      <div class="section-header">
+        <div class="step-badge">3</div>
+        <h2 class="section-title">Sınıfını Seç</h2>
+        <span class="section-hint">Sınıf, yeteneklerini belirler</span>
+      </div>
+      <div class="card-grid" id="class-grid"></div>
+    </section>
+
+    <!-- ══════════ STEP 4: STATS ══════════ -->
+    <section class="section-card" id="section-stats">
+      <div class="section-header">
+        <div class="step-badge">4</div>
+        <h2 class="section-title">İstatistikler</h2>
+        <span class="section-hint">4d6 drop lowest yöntemi</span>
+      </div>
+
+      <div class="stats-toolbar">
+        <button class="roll-btn" id="roll-btn" disabled>
+          <span class="d20-icon" id="d20-icon">🎲</span>
+          <span>ZARLA AT</span>
+        </button>
+        <span class="roll-count" id="roll-count">Irk ve sınıf seç, sonra zar at</span>
+      </div>
+
+      <div class="stats-grid" id="stats-grid">
+        <!-- Stat items injected by JS -->
+      </div>
+    </section>
+
+    <!-- ══════════ STEP 5: ORIGIN ══════════ -->
+    <section class="section-card" id="section-origin">
+      <div class="section-header">
+        <div class="step-badge">5</div>
+        <h2 class="section-title">Köken Hikayesi</h2>
+        <span class="section-hint">Neden maceraya çıkıyorsun?</span>
+      </div>
+      <div class="origin-grid" id="origin-grid"></div>
+    </section>
+
+    <!-- ══════════ SUMMARY + CTA ══════════ -->
+    <div class="summary-bar" id="summary-bar">
+      <div class="summary-item">
+        <span class="summary-label">İsim</span>
+        <span class="summary-value empty" id="sum-name">—</span>
+      </div>
+      <div class="summary-divider"></div>
+      <div class="summary-item">
+        <span class="summary-label">Irk</span>
+        <span class="summary-value empty" id="sum-race">—</span>
+      </div>
+      <div class="summary-divider"></div>
+      <div class="summary-item">
+        <span class="summary-label">Sınıf</span>
+        <span class="summary-value empty" id="sum-class">—</span>
+      </div>
+      <div class="summary-divider"></div>
+      <div class="summary-item">
+        <span class="summary-label">HP</span>
+        <span class="summary-value empty" id="sum-hp">—</span>
+      </div>
+      <div class="summary-divider"></div>
+      <div class="summary-item">
+        <span class="summary-label">AC</span>
+        <span class="summary-value empty" id="sum-ac">—</span>
+      </div>
+      <div class="summary-divider"></div>
+      <div class="summary-item">
+        <span class="summary-label">Köken</span>
+        <span class="summary-value empty" id="sum-origin">—</span>
+      </div>
+    </div>
+
+    <div class="cta-wrap">
+      <button id="begin-btn" disabled>
+        <span class="btn-icon">⚔</span>
+        <span>MACERAYA BAŞLA</span>
+        <span class="btn-icon">⚔</span>
+      </button>
+      <p class="validation-hint" id="validation-hint">Tüm adımları tamamla</p>
+    </div>
+
+  </div><!-- /page-wrap -->
+
+  <script>
+  /* ================================================================
+     DATA
+  ================================================================ */
+  const RACES = {
+    Human:    { icon:'👤', name:'İnsan',       desc:'Her alanda dengeli, uyumlu ve kararlı.',                  bonus:'+1 Tüm İstatistiklere',  color:'#6b7280', shadow:'rgba(107,114,128,0.25)', bonusStats:{STR:1,DEX:1,CON:1,INT:1,WIS:1,CHA:1} },
+    Elf:      { icon:'🧝', name:'Elf',          desc:'Zarif, büyüye yatkın, inanılmaz algı.',                   bonus:'+2 DEX, +1 INT',         color:'#059669', shadow:'rgba(5,150,105,0.25)',  bonusStats:{DEX:2,INT:1} },
+    Dwarf:    { icon:'⛏', name:'Cüce',         desc:'Dayanıklı, inatçı, maden ve savaşta usta.',              bonus:'+2 CON, +1 STR',         color:'#b45309', shadow:'rgba(180,83,9,0.25)',   bonusStats:{CON:2,STR:1} },
+    Orc:      { icon:'🪖', name:'Ork',          desc:'Güçlü ve sert, savaşta korku uyandıran.',                bonus:'+2 STR, +1 CON',         color:'#dc2626', shadow:'rgba(220,38,38,0.25)', bonusStats:{STR:2,CON:1} },
+    Halfling: { icon:'🍀', name:'Yarım Boy',   desc:'Şanslı, çevik ve karizmatik küçük kahraman.',            bonus:'+2 DEX, +1 CHA',         color:'#16a34a', shadow:'rgba(22,163,74,0.25)',  bonusStats:{DEX:2,CHA:1} },
+    Tiefling: { icon:'😈', name:'İblis Melezi',desc:'İnfernal kan taşır; büyücülüğe ve kurnazlığa yatkın.',   bonus:'+2 CHA, +1 INT',         color:'#7c3aed', shadow:'rgba(124,58,237,0.25)', bonusStats:{CHA:2,INT:1} },
+  };
+
+  const CLASSES = {
+    Warrior: { icon:'⚔',  name:'Savaşçı',  desc:'Ön saflarda savaşan, kalkan ve kılıç ustası.',          color:'#dc2626', shadow:'rgba(220,38,38,0.25)',  skills:'Güç · Dayanıklılık · Gözdağı',  baseStats:{STR:16,DEX:12,CON:14,INT:8, WIS:10,CHA:10}, hpDie:10 },
+    Rogue:   { icon:'🗡',  name:'Hırsız',   desc:'Gölgelerde saklanan, hızlı ve ölümcül suikastçı.',      color:'#8b5cf6', shadow:'rgba(139,92,246,0.25)', skills:'Gizlilik · Kilit · Aldatma',     baseStats:{STR:10,DEX:16,CON:12,INT:13,WIS:11,CHA:14}, hpDie:8  },
+    Wizard:  { icon:'🔮', name:'Büyücü',   desc:'Arcane güçlere hakim, kadim sihirleri bilen bilge.',     color:'#2563eb', shadow:'rgba(37,99,235,0.25)',  skills:'Büyü · Tarih · Araştırma',       baseStats:{STR:8, DEX:12,CON:10,INT:17,WIS:14,CHA:12}, hpDie:6  },
+    Cleric:  { icon:'✨', name:'Rahip',    desc:'İlahi güçlerle hem şifa veren hem savaşan kutsal ruh.',  color:'#d97706', shadow:'rgba(217,119,6,0.25)',  skills:'Şifa · Din · İkna',               baseStats:{STR:12,DEX:10,CON:13,INT:12,WIS:16,CHA:14}, hpDie:8  },
+    Ranger:  { icon:'🏹', name:'Avcı',     desc:'Vahşi doğanın efendisi, ok ve hayatta kalma uzmanı.',   color:'#16a34a', shadow:'rgba(22,163,74,0.25)',   skills:'Algı · Gizlilik · Doğa',         baseStats:{STR:12,DEX:15,CON:13,INT:11,WIS:14,CHA:10}, hpDie:8  },
+    Paladin: { icon:'🛡',  name:'Şövalye',  desc:'Adalet ve iyilik adına savaşan kutsal yemin taşıyıcı.', color:'#c9a84c', shadow:'rgba(201,168,76,0.25)', skills:'Spor · İkna · Din',               baseStats:{STR:15,DEX:10,CON:13,INT:10,WIS:12,CHA:15}, hpDie:10 },
+  };
+
+  const ORIGINS = {
+    exile:    { icon:'🚪', name:'Sürgün',       desc:'Bir zamanlar saygın biriydik. Şimdi her şeyimizi yitirdik.',  quest:'Sürgün edildiğimiz topraklara geri dön ve adını temizle.' },
+    wanderer: { icon:'🧭', name:'Gezgin',        desc:'Her zaman ufukların ötesini merak ettim. Bu yolculuk da öyle.', quest:'Efsanevi Karanlık Tapınak\'ın gizli sırrını bul.' },
+    avenger:  { icon:'🔥', name:'İntikamcı',    desc:'Ailemi kaybettim. Sorumlular bir gün bu hesabı verecek.',      quest:'Aileni yok eden Karanlık Lord\'u bul ve hesap sor.' },
+  };
+
+  const STAT_LABELS = { STR:'Güç', DEX:'Çeviklik', CON:'Dayanıklılık', INT:'Zeka', WIS:'Bilgelik', CHA:'Karizma' };
+  const STAT_COLORS = { STR:'#dc2626', DEX:'#16a34a', CON:'#d97706', INT:'#2563eb', WIS:'#7c3aed', CHA:'#be185d' };
+
+  /* ================================================================
+     STATE
+  ================================================================ */
+  const state = {
+    name:        '',
+    race:        null,
+    class:       null,
+    stats:       { STR:10, DEX:10, CON:10, INT:10, WIS:10, CHA:10 },
+    origin:      null,
+    campaign_id: null,
+    rolled:      false,
+    rollingCount: 0,
+  };
+
+  /* ================================================================
+     CANVAS STARS
+  ================================================================ */
+  (() => {
+    const canvas = document.getElementById('bg-canvas');
+    const ctx    = canvas.getContext('2d');
+    let W, H, stars = [], nebulae = [];
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    function initStars() {
+      stars = [];
+      const n = Math.floor((W * H) / 2200);
+      for (let i = 0; i < n; i++) {
+        stars.push({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.4+0.2, a: Math.random(), speed: Math.random()*0.004+0.001 });
+      }
+      nebulae = [
+        { x:W*0.15, y:H*0.25, r:260, c:'rgba(124,58,237,' },
+        { x:W*0.85, y:H*0.70, r:200, c:'rgba(37,99,235,' },
+        { x:W*0.50, y:H*0.55, r:180, c:'rgba(201,168,76,' },
+      ];
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, W, H);
+      // Nebulae
+      nebulae.forEach(n => {
+        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+        g.addColorStop(0, n.c+'0.06)');
+        g.addColorStop(1, n.c+'0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+        ctx.fill();
+      });
+      // Stars
+      stars.forEach(s => {
+        s.a += s.speed;
+        const alpha = (Math.sin(s.a) * 0.5 + 0.5) * 0.8 + 0.1;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(200,200,255,${alpha})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', () => { resize(); initStars(); });
+    resize();
+    initStars();
+    requestAnimationFrame(draw);
+  })();
+
+  /* ================================================================
+     BUILD UI
+  ================================================================ */
+  function buildRaceGrid() {
+    const grid = document.getElementById('race-grid');
+    Object.entries(RACES).forEach(([key, r]) => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      card.id = `race-${key}`;
+      card.style.setProperty('--card-color', r.color);
+      card.style.setProperty('--card-shadow', r.shadow);
+      card.innerHTML = `
+        <div class="card-check">✓</div>
+        <span class="card-icon">${r.icon}</span>
+        <div class="card-name">${r.name}</div>
+        <div class="card-desc">${r.desc}</div>
+        <div class="card-bonus">${r.bonus}</div>`;
+      card.addEventListener('click', () => selectRace(key));
+      grid.appendChild(card);
+    });
+  }
+
+  function buildClassGrid() {
+    const grid = document.getElementById('class-grid');
+    Object.entries(CLASSES).forEach(([key, c]) => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      card.id = `class-${key}`;
+      card.style.setProperty('--card-color', c.color);
+      card.style.setProperty('--card-shadow', c.shadow);
+      card.innerHTML = `
+        <div class="card-check">✓</div>
+        <span class="card-icon">${c.icon}</span>
+        <div class="card-name">${c.name}</div>
+        <div class="card-desc">${c.desc}</div>
+        <div class="card-bonus">${c.skills}</div>`;
+      card.addEventListener('click', () => selectClass(key));
+      grid.appendChild(card);
+    });
+  }
+
+  function buildStatsGrid() {
+    const grid = document.getElementById('stats-grid');
+    grid.innerHTML = '';
+    Object.keys(STAT_LABELS).forEach(stat => {
+      const val  = state.stats[stat] ?? 10;
+      const mod  = Math.floor((val - 10) / 2);
+      const modC = mod > 0 ? 'positive' : mod < 0 ? 'negative' : 'neutral';
+      const modS = mod > 0 ? `+${mod}` : `${mod}`;
+      const barW = Math.round(((val - 3) / 17) * 100);
+
+      const item = document.createElement('div');
+      item.className = 'stat-item';
+      item.id = `stat-${stat}`;
+      item.innerHTML = `
+        <div class="stat-name">${stat} <span style="color:var(--text-faint);font-size:0.6rem;">${STAT_LABELS[stat]}</span></div>
+        <div class="stat-value" id="sv-${stat}">${val}</div>
+        <span class="stat-modifier ${modC}" id="sm-${stat}">${modS}</span>
+        <div class="stat-bar-track">
+          <div class="stat-bar-fill" id="sb-${stat}" style="width:${barW}%;background:${STAT_COLORS[stat]};"></div>
+        </div>`;
+      grid.appendChild(item);
+    });
+  }
+
+  function buildOriginGrid() {
+    const grid = document.getElementById('origin-grid');
+    Object.entries(ORIGINS).forEach(([key, o]) => {
+      const card = document.createElement('div');
+      card.className = 'origin-card';
+      card.id = `origin-${key}`;
+      card.innerHTML = `
+        <span class="origin-icon">${o.icon}</span>
+        <div class="origin-name">${o.name}</div>
+        <div class="origin-desc">${o.desc}</div>
+        <div class="origin-quest">${o.quest}</div>`;
+      card.addEventListener('click', () => selectOrigin(key));
+      grid.appendChild(card);
+    });
+  }
+
+  /* ================================================================
+     SELECTION LOGIC
+  ================================================================ */
+  function selectRace(key) {
+    state.race = key;
+    document.querySelectorAll('#race-grid .choice-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById(`race-${key}`).classList.add('selected');
+    updateStatsFromSelections();
+    updateProgress();
+    updateSummary();
+    updateRollBtn();
+  }
+
+  function selectClass(key) {
+    state.class = key;
+    document.querySelectorAll('#class-grid .choice-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById(`class-${key}`).classList.add('selected');
+    state.stats = { ...CLASSES[key].baseStats };
+    state.rolled = false;
+    updateStatsFromSelections();
+    buildStatsGrid();
+    updateProgress();
+    updateSummary();
+    updateRollBtn();
+  }
+
+  function selectOrigin(key) {
+    state.origin = key;
+    document.querySelectorAll('#origin-grid .origin-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById(`origin-${key}`).classList.add('selected');
+    updateProgress();
+    updateSummary();
+    validateForm();
+  }
+
+  /* ================================================================
+     STATS UPDATE
+  ================================================================ */
+  function updateStatsFromSelections() {
+    if (!state.class) return;
+
+    let base = { ...CLASSES[state.class].baseStats };
+
+    // Apply race bonuses
+    if (state.race) {
+      const bonuses = RACES[state.race].bonusStats;
+      Object.entries(bonuses).forEach(([s, v]) => {
+        base[s] = Math.min(20, (base[s] || 10) + v);
+      });
+    }
+
+    state.stats = base;
+    buildStatsGrid();
+  }
+
+  function animateStat(stat, newVal) {
+    const vEl = document.getElementById(`sv-${stat}`);
+    const mEl = document.getElementById(`sm-${stat}`);
+    const bEl = document.getElementById(`sb-${stat}`);
+    const item = document.getElementById(`stat-${stat}`);
+
+    item.classList.add('rolling');
+    setTimeout(() => item.classList.remove('rolling'), 800);
+
+    let current = parseInt(vEl.textContent);
+    const delta = newVal - current;
+    const steps = 16;
+    let step = 0;
+    const interval = setInterval(() => {
+      step++;
+      const rand = step < steps
+        ? Math.floor(Math.random() * 18) + 3
+        : newVal;
+      vEl.textContent = rand;
+      if (step >= steps) {
+        clearInterval(interval);
+        vEl.textContent = newVal;
+        const mod  = Math.floor((newVal - 10) / 2);
+        const modC = mod > 0 ? 'positive' : mod < 0 ? 'negative' : 'neutral';
+        mEl.className = `stat-modifier ${modC}`;
+        mEl.textContent = mod >= 0 ? `+${mod}` : `${mod}`;
+        bEl.style.width = Math.round(((newVal - 3) / 17) * 100) + '%';
+      }
+    }, 40);
+  }
+
+  /* ================================================================
+     DICE ROLL
+  ================================================================ */
+  async function rollStats() {
+    if (!state.race || !state.class) return;
+
+    const btn    = document.getElementById('roll-btn');
+    const d20    = document.getElementById('d20-icon');
+    const cnt    = document.getElementById('roll-count');
+
+    btn.disabled = true;
+    d20.classList.add('rolling');
+    setTimeout(() => d20.classList.remove('rolling'), 900);
+
+    try {
+      const res = await fetch('/character/roll_stats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ class: state.class, race: state.race }),
+      });
+      const data = await res.json();
+
+      state.stats  = data.stats;
+      state.rolled = true;
+      state.rollingCount++;
+
+      Object.keys(data.stats).forEach((stat, i) => {
+        setTimeout(() => animateStat(stat, data.stats[stat]), i * 80);
+      });
+
+      cnt.textContent = `${state.rollingCount}. atış`;
+      updateSummary();
+
+    } catch(e) {
+      toast('Sunucuya bağlanılamadı!', 'error');
+    } finally {
+      setTimeout(() => { btn.disabled = false; }, 900);
+    }
+  }
+
+  /* ================================================================
+     PROGRESS
+  ================================================================ */
+  function updateProgress() {
+    const checks = [
+      { prog: 'prog-1', line: 'pline-1', done: state.name.length > 0 },
+      { prog: 'prog-2', line: 'pline-2', done: !!state.race },
+      { prog: 'prog-3', line: 'pline-3', done: !!state.class },
+      { prog: 'prog-4', line: 'pline-4', done: state.rolled },
+      { prog: 'prog-5', line: null,        done: !!state.origin },
+    ];
+
+    let activeSet = false;
+    checks.forEach(({ prog, line, done }) => {
+      const el = document.getElementById(prog);
+      const le = line ? document.getElementById(line) : null;
+      if (done) {
+        el.classList.add('done');
+        el.classList.remove('active');
+        if (le) le.classList.add('done');
+      } else if (!activeSet) {
+        el.classList.remove('done');
+        el.classList.add('active');
+        activeSet = true;
+        if (le) le.classList.remove('done');
+      } else {
+        el.classList.remove('done', 'active');
+        if (le) le.classList.remove('done');
+      }
+    });
+  }
+
+  /* ================================================================
+     SUMMARY
+  ================================================================ */
+  function updateSummary() {
+    const set = (id, val, empty) => {
+      const el = document.getElementById(id);
+      if (val) { el.textContent = val; el.classList.remove('empty'); }
+      else      { el.textContent = '—'; el.classList.add('empty'); }
+    };
+
+    set('sum-name',   state.name   || null);
+    set('sum-race',   state.race   ? RACES[state.race].name   : null);
+    set('sum-class',  state.class  ? CLASSES[state.class].name : null);
+    set('sum-origin', state.origin ? ORIGINS[state.origin].name : null);
+
+    if (state.class && state.stats) {
+      const conMod = Math.floor((state.stats.CON - 10) / 2);
+      const hp = CLASSES[state.class].hpDie + conMod;
+      const dexMod = Math.floor((state.stats.DEX - 10) / 2);
+      const ac = 10 + dexMod;
+      set('sum-hp', `${Math.max(hp,1)}`);
+      set('sum-ac', `${ac}`);
+    } else {
+      set('sum-hp', null);
+      set('sum-ac', null);
+    }
+
+    validateForm();
+  }
+
+  /* ================================================================
+     VALIDATION
+  ================================================================ */
+  function validateForm() {
+    const hint = document.getElementById('validation-hint');
+    const btn  = document.getElementById('begin-btn');
+
+    const missing = [];
+    if (!state.name)   missing.push('isim');
+    if (!state.race)   missing.push('ırk');
+    if (!state.class)  missing.push('sınıf');
+    if (!state.rolled) missing.push('zar atışı');
+    if (!state.origin) missing.push('köken');
+
+    if (missing.length === 0) {
+      hint.textContent = `✓ Hazırsın, ${state.name}!`;
+      hint.className   = 'validation-hint success';
+      btn.disabled     = false;
+    } else {
+      hint.textContent = `Eksik: ${missing.join(', ')}`;
+      hint.className   = 'validation-hint';
+      btn.disabled     = true;
+    }
+  }
+
+  function updateRollBtn() {
+    const btn = document.getElementById('roll-btn');
+    const cnt = document.getElementById('roll-count');
+    if (state.race && state.class) {
+      btn.disabled     = false;
+      cnt.textContent  = state.rolled
+        ? `${state.rollingCount}. atış — tekrar atabilirsin`
+        : 'Zarları at!';
+    } else {
+      btn.disabled    = true;
+      cnt.textContent = 'Irk ve sınıf seç, sonra zar at';
+    }
+  }
+
+  /* ================================================================
+     SUBMIT
+  ================================================================ */
+  async function submitCharacter() {
+    document.getElementById('loading-overlay').classList.add('show');
+
+    try {
+      const res = await fetch('/character/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name:        state.name.trim(),
+          race:        state.race,
+          class:       state.class,
+          stats:       state.stats,
+          origin:      state.origin,
+          campaign_id: state.campaign_id,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.detail || 'Bilinmeyen hata');
+      if (data.success) {
+        toast(`${state.name} yaratıldı! Macera başlıyor…`, 'success');
+        setTimeout(() => { window.location.href = '/game'; }, 1400);
+      }
+    } catch(e) {
+      document.getElementById('loading-overlay').classList.remove('show');
+      toast(`Hata: ${e.message}`, 'error');
+    }
+  }
+
+  /* ================================================================
+     TOAST
+  ================================================================ */
+  function toast(msg, type = 'info') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className   = `show ${type}`;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.classList.remove('show'); }, 3500);
+  }
+
+  /* ================================================================
+     EVENTS
+  ================================================================ */
+  document.getElementById('char-name').addEventListener('input', function() {
+    state.name = this.value;
+    document.getElementById('name-count').textContent = this.value.length;
+    updateProgress();
+    updateSummary();
+  });
+
+  document.getElementById('roll-btn').addEventListener('click', rollStats);
+  document.getElementById('begin-btn').addEventListener('click', submitCharacter);
+
+  /* ================================================================
+     INIT
+  ================================================================ */
+  buildRaceGrid();
+  buildClassGrid();
+  buildStatsGrid();
+  buildOriginGrid();
+  updateProgress();
+
+  // Kampanya listesini yükle (ilkini otomatik seç)
+  async function loadCampaigns() {
+    try {
+      const r = await fetch('/campaigns');
+      const d = await r.json();
+      const campaigns = d.campaigns || [];
+      if (campaigns.length) {
+        // Varsayılan: ilk kampanya
+        state.campaign_id = campaigns[0].id;
+      }
+    } catch(e) { /* API kapalıysa sessiz geç */ }
+  }
+  loadCampaigns();
+  </script>
+</body>
+</html>

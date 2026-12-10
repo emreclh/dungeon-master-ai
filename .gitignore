@@ -1,0 +1,29 @@
+saves/
+build/
+dist/
+__pycache__/
+*.pyc
+_yedek_*/
+work/
+
+# tests/llm_playtest.py çıktıları
+playtest*.jsonl
+playtest*.server.log
+
+# Başka projeye ait (BitirmeProjesi) çıktı klasörleri
+test_results/run_*/
+
+# Kullanıcıya özel LLM ayarları — API anahtarı ASLA git'e girmez
+config/secrets.json
+config/llm_settings.json
+config/llm_usage.json
+config/*.tmp
+
+# Oyuncu ayarları (zorluk)
+config/game_settings.json
+
+# Çok oyunculu: oyuncu adı ve odalardaki yerin jetonu
+config/multiplayer.json
+
+# Kullanıcının eklediği hikâyeler
+stories/user/

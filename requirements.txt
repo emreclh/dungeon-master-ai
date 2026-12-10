@@ -1,0 +1,16 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+httpx>=0.27
+pydantic>=2.9
+python-multipart>=0.0.12
+aiofiles>=24.1
+# Bulut LLM (Claude)
+anthropic>=2.17,<3
+sqlalchemy>=2.0.36
+alembic>=1.14
+rich>=13.9
+# Masaüstü arayüzü (kod Flet 0.86 API'sine göre yazıldı)
+flet>=0.86,<0.87
+flet-desktop>=0.86,<0.87
+# Çok oyunculu
+websockets>=12.0

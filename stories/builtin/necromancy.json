@@ -1,0 +1,311 @@
+{
+  "format_version": 1,
+  "campaign": {
+    "id": "necromancy",
+    "title": "Nekromanser'in Gölgesi",
+    "summary": "Köy mezarlığından ölüler kalkmaya başladı. Bir zamanlar saygıdeğer olan Yaşlı Mezarcı artık görünmüyor. Ordu gelmeden önce bu ölü salgınının kaynağını durdurmak lazım — ama nekromanser olduğu söylenen kişi bir zamanlar kasabanın koruyucusuydu.",
+    "intro": "İlk gece: mezarlıktan iskelet ve zombiler köye doğru yürüyor. Köy yaşlısı yardım istiyor.",
+    "tone": "dark-fantasy, atmosferik ve gizemli",
+    "start": "village_gate",
+    "author": "Dungeon Master AI"
+  },
+  "npcs": [
+    {
+      "id": "village_elder",
+      "name": "Köy Yaşlısı Mira",
+      "role": "İstek Veren",
+      "personality": "Umutsuz, yaşlı, şeffaf",
+      "disposition": 30,
+      "aliases": [
+        "mira",
+        "koy yaslisi",
+        "yasli kadin"
+      ],
+      "secret": {
+        "text": "Mira, Tobias'ın kızı salgında öldüğünde köyün onu suçlayıp dışladığını, kendisinin de buna sessiz kaldığını itiraf ediyor. Tobias'ın çaresizliğinde köyün de payı var.",
+        "dc": 14,
+        "hint": "Mira, Tobias'tan söz ederken sesi titriyor ve konuyu hep başka yere çekiyor."
+      }
+    },
+    {
+      "id": "old_gravedigger",
+      "name": "Yaşlı Mezarcı Tobias",
+      "role": "Gizem",
+      "personality": "Bir zamanlar iyi kalpli, şimdi çaresizlik içinde",
+      "disposition": -20,
+      "aliases": [
+        "tobias",
+        "mezarci"
+      ]
+    },
+    {
+      "id": "undead_commander",
+      "name": "Kuzey Komutanı (Lanetli)",
+      "role": "Mini-Boss",
+      "personality": "Eski savaş komutanı, artık Wight",
+      "disposition": -90,
+      "aliases": [
+        "komutan",
+        "kuzey komutani"
+      ]
+    }
+  ],
+  "locations": {
+    "village_gate": {
+      "name": "Yıkık Köy Kapısı",
+      "desc": "Barikatlarla kapatılmış köy girişi. Köylüler meşalelerle nöbet tutuyor, uzaktan inlemeler geliyor.",
+      "env": [
+        "road"
+      ],
+      "safe": true,
+      "encounter": 0,
+      "exits": [
+        "graveyard"
+      ],
+      "npcs": [
+        "village_elder"
+      ]
+    },
+    "graveyard": {
+      "name": "Mezarlık",
+      "desc": "Toprağı kazılmış mezarlar, devrilmiş taşlar. Mezarcı kulübesinin ışığı hâlâ yanıyor.",
+      "env": [
+        "graveyard"
+      ],
+      "safe": false,
+      "encounter": 0.4,
+      "exits": [
+        "village_gate",
+        "ossuary",
+        "underground_crypt"
+      ],
+      "npcs": [
+        "old_gravedigger"
+      ],
+      "hidden_spell": "daylight"
+    },
+    "ossuary": {
+      "name": "Kemikhane",
+      "desc": "Mezarlığın altında, duvarları kafataslarıyla örülmüş eski bir kemik odası. Havada kemik tozu ve tütsü kokusu var; kriptonun mühürlü kapısı buradan yönetiliyor.",
+      "env": [
+        "crypt",
+        "graveyard"
+      ],
+      "safe": false,
+      "encounter": 0.25,
+      "exits": [
+        "graveyard"
+      ],
+      "npcs": [],
+      "min_stage": 2,
+      "locked_hint": "Kemikhane'nin girişini bulmak için önce mezarlığı araştırmalısın.",
+      "miniboss": {
+        "key": "bone_priestess",
+        "name": "Kemik Rahibe Selvane",
+        "icon": "🦴",
+        "ac": 13,
+        "base_hp": 8,
+        "hp_per_level": 6,
+        "damage": "1d8+1",
+        "xp": 300,
+        "gold": [
+          30,
+          50
+        ],
+        "flavor": "Nekromanserin çırağı. Kemik tozuyla dua ediyor; dokunduğu her şey çürüyor.",
+        "victory_note": "Selvane'nin kemik asası kırılınca kriptonun mührü çatlıyor; Yeraltı Kriptosu'nun yolu artık açık."
+      },
+      "battle_map": {
+        "rows": [
+          "##############",
+          "#P..,..o....E#",
+          "#P.T....T..o.#",
+          "#....,,......#",
+          "#..o....,.oE.#",
+          "#..o....,..B.#",
+          "#....,,...o..#",
+          "#P.T....T..E.#",
+          "#P..,..o....E#",
+          "##############"
+        ],
+        "note": "Kafataslarıyla örülü kemik odası; tütsülükler ve kemik yığınları arasında bir sunak."
+      }
+    },
+    "underground_crypt": {
+      "name": "Yeraltı Kriptosu",
+      "desc": "Mezarlığın altındaki tüneller. Duvarlarda taze çizilmiş diriltme çemberleri var.",
+      "env": [
+        "crypt",
+        "dungeon"
+      ],
+      "safe": false,
+      "encounter": 0.45,
+      "exits": [
+        "graveyard",
+        "north_crypt"
+      ],
+      "npcs": [],
+      "min_stage": 3,
+      "loot": {
+        "name": "Kutsal Su",
+        "type": "consumable",
+        "heal": 12,
+        "count": 1
+      },
+      "locked_hint": "Kriptonun kapısı mühürlü. Mührü Kemikhane'deki rahibe tutuyor.",
+      "loot_note": "Oyuncu burada Kutsal Su buluyor.",
+      "hidden_spell": "protection_from_evil_and_good"
+    },
+    "north_crypt": {
+      "name": "Kuzey Kriptosu",
+      "desc": "Eski savaş komutanının mezar odası. Lahit açık, içi boş.",
+      "env": [
+        "crypt"
+      ],
+      "safe": false,
+      "encounter": 0,
+      "exits": [
+        "underground_crypt"
+      ],
+      "npcs": [
+        "undead_commander"
+      ],
+      "min_stage": 3,
+      "requires_npc": "old_gravedigger",
+      "locked_hint": "Kuzey Kriptosu'nun mühürlü kapısını açmanın yolunu ancak Mezarcı Tobias bilir. Mezarlıkta onunla konuşmalısın.",
+      "battle_map": {
+        "rows": [
+          "##############",
+          "#P...T..T...E#",
+          "#P...........#",
+          "#..o......o.E#",
+          "#....,oo,....#",
+          "#....,oo,..B.#",
+          "#..o......o.E#",
+          "#P...........#",
+          "#P...T..T...E#",
+          "##############"
+        ],
+        "note": "Eski komutanın mezar odası; ortada açık lahit, iki yanda sancaklı sütunlar."
+      }
+    }
+  },
+  "stages": [
+    {
+      "title": "Ölüler Uyanıyor",
+      "description": "İlk gece: mezarlıktan iskelet ve zombiler köye doğru yürüyor. Köy yaşlısı yardım istiyor.",
+      "objective": "Köy Yaşlısı Mira'yı dinle, sonra ölülerin kalktığı Mezarlık'a git.",
+      "trigger": {
+        "type": "start"
+      }
+    },
+    {
+      "title": "Mezarlığın Sırrı",
+      "description": "Mezarlığın altında bir ağ var. Tobias orada bir şeyler yapıyor — ama neden? Birini diriltmeye mi çalışıyor?",
+      "objective": "Mezarcı Tobias'la konuş, Kemikhane'deki rahibeyi yen ve kriptonun mührünü kır.",
+      "trigger": {
+        "type": "location",
+        "target": "graveyard"
+      }
+    },
+    {
+      "title": "Kuzey Kriptosu",
+      "description": "Eski komutanın kriptosunda Lanetli Savaşçı (Wight) bekliyor. Onu yenmek Tobias'ın planını sekteye uğratır.",
+      "objective": "Yeraltı Kriptosu'ndan Kuzey Kriptosu'na ilerle; lanetli komutan orada bekliyor.",
+      "trigger": {
+        "type": "miniboss",
+        "target": "bone_priestess"
+      }
+    },
+    {
+      "title": "Son Karar",
+      "description": "Tobias yakalandı. Aslında ölen karısını diriltmeye çalışıyordu. Kahraman ne yapacak: Tobias'ı adalete teslim et mi, yoksa karısını sonsuza dek huzura kavuştur mu?",
+      "objective": "Kuzey Komutanı'nı yen ve Tobias'ın kaderine karar ver.",
+      "trigger": {
+        "type": "location",
+        "target": "north_crypt"
+      }
+    }
+  ],
+  "boss": {
+    "key": "undead_commander",
+    "name": "Kuzey Komutanı (Lanetli)",
+    "icon": "💀",
+    "location": "north_crypt",
+    "ac": 14,
+    "base_hp": 20,
+    "hp_per_level": 10,
+    "damage": "1d8+2",
+    "xp": 650,
+    "gold": [
+      50,
+      90
+    ],
+    "flavor": "Paslı zırhı içinde mavi alevli gözleriyle yükselen eski bir savaşçı. Kılıcı hâlâ keskin.",
+    "loot": {
+      "name": "Komutanın Nişanı",
+      "type": "quest_item",
+      "description": "Bir zamanlar köyü koruyan birliğin nişanı."
+    }
+  },
+  "endings": [
+    {
+      "id": "mercy",
+      "title": "Merhamet Göster",
+      "description": "Tobias'ın karısının ruhunu huzura kavuştur, Tobias'ı bağışla.",
+      "epilogue": "Tobias'ın elindeki kemik asayı yavaşça alıyorsun. Karısının adını fısıldayıp ruhunu serbest bırakıyorsun; kriptoyu ılık bir rüzgar dolduruyor. Yaşlı mezarcı ağlayarak diz çöküyor. Köy bir sonraki bahar mezarlığı çiçeklerle donatıyor — ve ölüler bir daha kalkmıyor."
+    },
+    {
+      "id": "justice",
+      "title": "Adaleti Sağla",
+      "description": "Tobias'ı zincire vur ve köyün adaletine teslim et.",
+      "epilogue": "Tobias'ı zincirler içinde köy meydanına getirdiğinde kalabalık susuyor. Mira kararını veriyor: sürgün. Köy güvende, ama mezarcının son bakışı aklından çıkmıyor. Adalet yerini buldu — kalbinde ise küçük bir soğukluk kaldı."
+    }
+  ],
+  "side_quests": [
+    {
+      "id": "mira_prayer_book",
+      "title": "Mira'nın Dua Kitabı",
+      "giver": "village_elder",
+      "min_stage": 1,
+      "location": "graveyard",
+      "fights": 1,
+      "item": {
+        "name": "Köy Dua Kitabı",
+        "type": "quest_item",
+        "description": "Kenarları yanık, nesillerdir köyün dualarını taşıyan kitap."
+      },
+      "offer": "Köyün dua kitabı ölüler kalktığı gece mezarlıktaki şapelde kaldı.",
+      "objective": "Mezarlık'ta bir savaş kazan ve şapeldeki dua kitabını al.",
+      "return_objective": "Dua kitabını Mira'ya götür.",
+      "found_note": "Savaşın ardından şapelin devrilmiş kürsüsünün altında köyün dua kitabını buluyor.",
+      "complete_note": "Oyuncu dua kitabını Mira'ya veriyor. Mira kitabı göğsüne bastırıp köy için dua ediyor.",
+      "reward": {
+        "gold": 25,
+        "xp": 50
+      }
+    },
+    {
+      "id": "tobias_medallion",
+      "title": "Tobias'ın Madalyonu",
+      "giver": "old_gravedigger",
+      "min_stage": 3,
+      "location": "underground_crypt",
+      "fights": 0,
+      "item": {
+        "name": "Oğlunun Madalyonu",
+        "type": "quest_item",
+        "description": "Tobias'ın oğlunun adı kazınmış, kararmış gümüş bir madalyon."
+      },
+      "offer": "Tobias, oğlunun madalyonunun Yeraltı Kriptosu'nda kaldığını söylüyor.",
+      "objective": "Yeraltı Kriptosu'nda Tobias'ın oğlunun madalyonunu bul.",
+      "return_objective": "Madalyonu Tobias'a götür.",
+      "found_note": "Kriptonun nemli bir nişinde, adı kazınmış kararmış bir gümüş madalyon buluyor.",
+      "complete_note": "Oyuncu madalyonu Tobias'a veriyor. Tobias oğlunu kuzeydeki birlikte kaybettiğini ve o günden beri suçluluk taşıdığını anlatıyor. (Sadece anlatım; son seçimini değiştirmez.)",
+      "reward": {
+        "gold": 30,
+        "xp": 50
+      }
+    }
+  ]
+}

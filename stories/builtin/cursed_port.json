@@ -1,0 +1,343 @@
+{
+  "format_version": 1,
+  "campaign": {
+    "id": "cursed_port",
+    "title": "Tuzkıyı'nın Sisi",
+    "summary": "Liman şehri Tuzkıyı'yı her gece yoğun, tuz kokulu bir sis basıyor. Sisle birlikte boğulmuş denizciler rıhtımda dolaşıyor, sabaha karşı birileri kayboluyor. Yirmi yıl önce fırtınada batan Gümüş Martı gemisinin kaptanı geri dönmüş: gemisini batıranı arıyor. Kahraman sisin kaynağını bulmalı — ve şehrin en saygın adamının gömdüğü sırla yüzleşmeli.",
+    "intro": "Çapa Meyhanesi'nde herkes sisi konuşuyor. Derya, sisle gelen boğulmuş denizcileri ve kaybolanları anlatıyor. Rıhtımda bir şeyler oluyor.",
+    "tone": "dark-fantasy, atmosferik ve gizemli",
+    "start": "anchor_tavern",
+    "author": "Dungeon Master AI"
+  },
+  "npcs": [
+    {
+      "id": "barkeep_derya",
+      "name": "Meyhaneci Derya",
+      "role": "Çapa Meyhanesi'nin sahibi",
+      "personality": "Sert ama yufka yürekli; kocası ilk sisli gece denize açılıp dönmedi",
+      "disposition": 10,
+      "aliases": [
+        "derya",
+        "meyhaneci"
+      ],
+      "secret": {
+        "text": "Derya, kocasının ilk sisli gece Halil Bey'in emriyle denize açıldığını ve Halil'in mühürlü bir mektubunu korkudan sakladığını itiraf ediyor.",
+        "dc": 14,
+        "hint": "Derya, Liman Ağası'nın adı geçince tezgâhı gereğinden sert siliyor ve sesini alçaltıyor."
+      }
+    },
+    {
+      "id": "fisherman_kerem",
+      "name": "Yaşlı Balıkçı Kerem",
+      "role": "Rıhtımın en yaşlı balıkçısı",
+      "personality": "Korkak, suskun; Gümüş Martı'nın battığı geceyi gören tek kişi",
+      "disposition": 0,
+      "aliases": [
+        "kerem",
+        "balikci",
+        "yasli balikci"
+      ]
+    },
+    {
+      "id": "harbor_master",
+      "name": "Liman Ağası Halil Bey",
+      "role": "Şehrin yöneticisi ve velinimeti",
+      "personality": "Kibar, cömert, hesapçı; sis konusu açılınca terler",
+      "disposition": 0,
+      "aliases": [
+        "halil",
+        "liman agasi",
+        "aga"
+      ]
+    },
+    {
+      "id": "drowned_captain",
+      "name": "Boğulmuş Kaptan Mertal",
+      "role": "Gümüş Martı'nın lanetli kaptanı",
+      "personality": "Öfkeli, yaslı; yirmi yıldır tek bir isim fısıldıyor",
+      "disposition": -60,
+      "aliases": [
+        "mertal",
+        "kaptan",
+        "bogulmus kaptan"
+      ]
+    }
+  ],
+  "locations": {
+    "anchor_tavern": {
+      "name": "Çapa Meyhanesi",
+      "desc": "Tuz ve rom kokan, tavanından eski ağlar sarkan bir liman meyhanesi. Pencereler sise karşı tahtayla kapatılmış; müşteriler fısıltıyla konuşuyor.",
+      "env": [
+        "tavern"
+      ],
+      "safe": true,
+      "encounter": 0,
+      "exits": [
+        "misty_docks"
+      ],
+      "npcs": [
+        "barkeep_derya"
+      ]
+    },
+    "misty_docks": {
+      "name": "Sisli Rıhtım",
+      "desc": "Çürük iskeleler, bağlı kalmış boş tekneler ve her yanı saran gri bir sis. Sisin içinden ıslak ayak sesleri ve uzaktan bir gemi çanı duyuluyor.",
+      "env": [
+        "docks",
+        "coast"
+      ],
+      "safe": false,
+      "encounter": 0.35,
+      "exits": [
+        "anchor_tavern",
+        "harbor_mansion",
+        "smuggler_tunnels",
+        "old_lighthouse"
+      ],
+      "npcs": [
+        "fisherman_kerem"
+      ],
+      "hidden_spell": "fog_cloud"
+    },
+    "harbor_mansion": {
+      "name": "Liman Ağası'nın Konağı",
+      "desc": "Limana tepeden bakan, mermer basamaklı zengin bir konak. Muhafızlar kapıda; içeride Gümüş Martı'nın küçük bir maketi şöminenin üstünde duruyor.",
+      "env": [
+        "city"
+      ],
+      "safe": true,
+      "encounter": 0,
+      "exits": [
+        "misty_docks"
+      ],
+      "npcs": [
+        "harbor_master"
+      ],
+      "min_stage": 2,
+      "locked_hint": "Muhafızlar seni içeri almıyor. Önce rıhtımda neler olduğunu öğrenmelisin.",
+      "hidden_spell": "hold_person"
+    },
+    "smuggler_tunnels": {
+      "name": "Kaçakçı Tünelleri",
+      "desc": "Rıhtımın altına oyulmuş, deniz suyunun diz boyu olduğu dar tüneller. Duvarlarda zincirler ve kaybolanların isimleri kazınmış.",
+      "env": [
+        "sewer",
+        "docks"
+      ],
+      "safe": false,
+      "encounter": 0.4,
+      "exits": [
+        "misty_docks"
+      ],
+      "npcs": [],
+      "min_stage": 2,
+      "locked_hint": "Tünellerin girişini sadece rıhtımı iyi bilen biri gösterebilir.",
+      "miniboss": {
+        "key": "smuggler_boss",
+        "name": "Kaçakçı Reisi Simsar",
+        "icon": "🏴‍☠️",
+        "ac": 13,
+        "base_hp": 8,
+        "hp_per_level": 6,
+        "damage": "1d8+1",
+        "xp": 300,
+        "gold": [
+          40,
+          60
+        ],
+        "flavor": "Kaybolanları köle olarak satan kaçakçıların reisi. Altın dişleri, iki kıvrık hançeri ve Liman Ağası'nın mührünü taşıyan bir yüzüğü var.",
+        "victory_note": "Simsar can çekişirken itiraf ediyor: Gümüş Martı fırtınada batmadı. Gemiyi kayalıklara Liman Ağası Halil Bey'in emriyle o sürdü."
+      },
+      "battle_map": {
+        "rows": [
+          "##############",
+          "#P..,,#..oo.E#",
+          "#P....+......#",
+          "#..o..#..,,.E#",
+          "#.....#.,~~..#",
+          "###+###.,~~B.#",
+          "#P......,,...#",
+          "#P.o..o.....E#",
+          "#...,...oo..E#",
+          "##############"
+        ],
+        "note": "Su basmış kaçakçı deposu; sandıkların ardında dar geçitler, ortada pis bir kanal."
+      }
+    },
+    "old_lighthouse": {
+      "name": "Terk Edilmiş Fener",
+      "desc": "Kayalıkların ucunda, ışığı yirmi yıldır yanmayan yıkık bir deniz feneri. Merdivenleri yosun ve kırık camla kaplı.",
+      "env": [
+        "ruins",
+        "coast"
+      ],
+      "safe": false,
+      "encounter": 0.4,
+      "exits": [
+        "misty_docks",
+        "silver_gull_wreck"
+      ],
+      "npcs": [],
+      "min_stage": 3,
+      "locked_hint": "Fenere giden kayalık yol sisle kapalı. Önce şehrin sırrını çözmelisin.",
+      "loot": {
+        "name": "Fener Kristali",
+        "type": "quest_item",
+        "description": "Fenerin tepesindeki kristal; içinde hâlâ soluk bir ışık titriyor. Sisi yarabilir."
+      },
+      "loot_note": "Fenerin tepesinde, sisi yarabilecek Fener Kristali'ni buluyorsun."
+    },
+    "silver_gull_wreck": {
+      "name": "Gümüş Martı'nın Enkazı",
+      "desc": "Kayalıklara saplanmış, yarısı suya gömülü dev bir gemi gövdesi. Güvertesinde zincirli denizci iskeletleri, kıçta kaptan köşkünden yeşil bir ışık sızıyor.",
+      "env": [
+        "coast"
+      ],
+      "safe": false,
+      "encounter": 0,
+      "exits": [
+        "old_lighthouse"
+      ],
+      "npcs": [
+        "drowned_captain"
+      ],
+      "min_stage": 3,
+      "requires_visit": "old_lighthouse",
+      "requires_npc": "harbor_master",
+      "locked_hint": "Enkaza ulaşmak için sisi yaracak bir ışık (Terk Edilmiş Fener) ve Liman Ağası'yla yüzleşmek gerekiyor.",
+      "battle_map": {
+        "rows": [
+          "~~~~~~~~~~~~~~",
+          "~P..,....oo.E~",
+          "~P....T......~",
+          "~..o....,..E.~",
+          "~....~~.....#~",
+          "~....~~..T.B#~",
+          "~..o....,...#~",
+          "~P....T....E.~",
+          "~P..,....oo.E~",
+          "~~~~~~~~~~~~~~"
+        ],
+        "note": "Gümüş Martı'nın yan yatmış güvertesi; kırık direkler, ambar boşlukları ve kaptan köşkü."
+      }
+    }
+  },
+  "stages": [
+    {
+      "title": "Sis Çöktüğünde",
+      "description": "Çapa Meyhanesi'nde herkes sisi konuşuyor. Derya, sisle gelen boğulmuş denizcileri ve kaybolanları anlatıyor. Rıhtımda bir şeyler oluyor.",
+      "objective": "Meyhaneci Derya'yı dinle, sonra Sisli Rıhtım'a in.",
+      "trigger": {
+        "type": "start"
+      }
+    },
+    {
+      "title": "Rıhtımın Fısıltıları",
+      "description": "Yaşlı balıkçı Kerem, kaybolanların kaçakçı tünellerine sürüklendiğini fısıldıyor. Tünellerin efendisi Simsar, şehrin karanlık işlerini yürütüyor.",
+      "objective": "Balıkçı Kerem'le konuş; kaybolanların izini Kaçakçı Tünelleri'nde sür ve reisi yen.",
+      "trigger": {
+        "type": "location",
+        "target": "misty_docks"
+      }
+    },
+    {
+      "title": "Ağanın Sırrı",
+      "description": "Simsar ölmeden önce itiraf ediyor: Gümüş Martı fırtınada batmadı. Gemiyi kayalıklara Liman Ağası Halil Bey'in emriyle o sürdü.",
+      "objective": "Simsar'ın itirafıyla Liman Ağası'yla yüzleş, Terk Edilmiş Fener'in kristalini al ve enkaza git.",
+      "trigger": {
+        "type": "miniboss",
+        "target": "smuggler_boss"
+      }
+    },
+    {
+      "title": "Gümüş Martı",
+      "description": "Enkazda Boğulmuş Kaptan Mertal bekliyor. Kahraman seçmeli: Halil'in suçunu açığa çıkarıp kaptana adaletini vermek ya da Fener Kristali'yle sisi ve sırrı sonsuza dek mühürlemek.",
+      "objective": "Gümüş Martı'nın enkazında Boğulmuş Kaptan Mertal'le yüzleş.",
+      "trigger": {
+        "type": "location",
+        "target": "silver_gull_wreck"
+      }
+    }
+  ],
+  "boss": {
+    "key": "drowned_captain",
+    "name": "Boğulmuş Kaptan Mertal",
+    "icon": "⚓",
+    "location": "silver_gull_wreck",
+    "ac": 13,
+    "base_hp": 20,
+    "hp_per_level": 10,
+    "damage": "1d8+2",
+    "xp": 700,
+    "gold": [
+      50,
+      100
+    ],
+    "flavor": "Yosun ve zincirlerle sarılı, gözlerinden deniz suyu akan bir kaptan. Her nefesinde dalgaların uğultusu duyuluyor.",
+    "loot": {
+      "name": "Kaptanın Pusulası",
+      "type": "quest_item",
+      "description": "İğnesi kuzeyi değil, Liman Ağası'nın konağını gösteren paslı bir pusula."
+    }
+  },
+  "endings": [
+    {
+      "id": "justice",
+      "title": "Kaptana Adaleti Ver",
+      "description": "Halil'in suçunu herkesin önünde açığa çıkar ve kaptanın ruhunu gerçekle huzura erdir.",
+      "epilogue": "Kaptanın Pusulası'nı meydanda yükselttiğinde iğne konağın balkonunu gösteriyor. Simsar'ın itirafını herkes duyuyor; Halil Bey'in yüzündeki gülümseme ilk kez donuyor. O gece sis son kez geliyor: rıhtımda Mertal ve mürettebatı sessizce dizilip denize yürüyor. Sabah Tuzkıyı zengin velinimetini kaybetmiş ama yalanından kurtulmuş olarak uyanıyor."
+    },
+    {
+      "id": "seal",
+      "title": "Sisi Mühürle",
+      "description": "Fener Kristali'yle kaptanın ruhunu enkaza sonsuza dek mühürle.",
+      "epilogue": "Kristal ellerinde parladığında enkaz derin bir inilti çıkarıyor ve sular kaptan köşkünü yutuyor. Sis kalkıyor, kaybolanların bazıları kıyıya vuruyor ve şehir bayram ediyor. Halil Bey seni konağında altınla ağırlıyor; gözlerinin içine bakmadan. Tuzkıyı kurtuldu — ama artık bir yalanın bekçisi sensin."
+    }
+  ],
+  "side_quests": [
+    {
+      "id": "derya_ring",
+      "title": "Derya'nın Yüzüğü",
+      "giver": "barkeep_derya",
+      "min_stage": 1,
+      "location": "misty_docks",
+      "fights": 1,
+      "item": {
+        "name": "Nişan Yüzüğü",
+        "type": "quest_item",
+        "description": "İçine 'Derya'ya, dönene dek' kazınmış, tuzdan kararmış bir yüzük."
+      },
+      "offer": "Derya'nın kocası ilk sisli gece denize açıldı; nişan yüzüğü rıhtımda bir yerde olmalı.",
+      "objective": "Sisli Rıhtım'da bir savaş kazan ve Derya'nın kocasının yüzüğünü bul.",
+      "return_objective": "Nişan yüzüğünü Derya'ya götür.",
+      "found_note": "Savaşın ardından iskele tahtalarının arasında tuzdan kararmış bir nişan yüzüğü parlıyor.",
+      "complete_note": "Oyuncu yüzüğü Derya'ya veriyor. Derya uzun süre susuyor, sonra yüzüğü boynundaki zincire takıp ilk kez kocasının öldüğünü kabul ediyor.",
+      "reward": {
+        "gold": 25,
+        "xp": 50
+      }
+    },
+    {
+      "id": "kerem_logbook",
+      "title": "Seyir Defteri",
+      "giver": "fisherman_kerem",
+      "min_stage": 2,
+      "location": "old_lighthouse",
+      "fights": 0,
+      "item": {
+        "name": "Gümüş Martı'nın Seyir Defteri",
+        "type": "quest_item",
+        "description": "Islak sayfalı, son sayfasında kaptanın el yazısıyla bir not."
+      },
+      "offer": "Kerem, Gümüş Martı'nın seyir defterinin batıştan sonra Terk Edilmiş Fener'e taşındığını hatırlıyor.",
+      "objective": "Terk Edilmiş Fener'de Gümüş Martı'nın seyir defterini bul.",
+      "return_objective": "Seyir defterini Kerem'e götür.",
+      "found_note": "Fenerin bekçi odasında, bir sandığın içinde ıslak sayfalı bir seyir defteri buluyor.",
+      "complete_note": "Oyuncu defteri Kerem'e veriyor. Son sayfada kaptanın notu var: 'Halil rotayı değiştirdi. Kayalıklar...' Kerem titreyerek o gece gördüklerini anlatıyor.",
+      "reward": {
+        "gold": 40,
+        "xp": 50
+      }
+    }
+  ]
+}

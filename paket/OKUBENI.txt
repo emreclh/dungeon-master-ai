@@ -1,0 +1,31 @@
+DUNGEON MASTER AI
+=================
+
+AÇMAK
+1. Zip'e sağ tıkla → "Tümünü ayıkla". Zip'in içinden çalıştırma.
+2. Çıkan klasörde DungeonMasterAI.exe'ye çift tıkla. Kurulum gerekmez.
+3. Windows "Bilgisayarınızı korudu" derse: "Ek bilgi" → "Yine de çalıştır".
+   (Oyun dijital imzalı değil, uyarının sebebi bu. "Yine de çalıştır" hiç çıkmıyorsa
+   bilgisayarında Akıllı Uygulama Denetimi açıktır ve imzasız programlar açılmaz.)
+İlk açılış bir dakikaya yakın sürebilir.
+
+ANLATICI
+Hiçbir şey kurmadan hazır metinlerle (şablon DM) oynanır. Daha zengin anlatım için ana menüdeki
+anlatıcı rozetine tıklayıp kendi Claude API anahtarını gir ya da bilgisayarına Ollama kur.
+Çok oyunculu oyunda yalnızca oda sahibinin anlatıcısı kullanılır; katılanlara anahtar gerekmez.
+
+ARKADAŞLARLA OYNAMAK
+Ana menü → Çok Oyunculu. Herkeste bu oyunun AYNI sürümü olmalı.
+- Oda sahibi: güvenlik duvarı sorarsa "Özel ağlar" için izin ver, sonra daveti gönder.
+- Farklı evlerdeyseniz herkes Tailscale kurmalı (https://tailscale.com/download) ve oda sahibi
+  bilgisayarını arkadaşlarıyla paylaşmalı. Odayı Tailscale açıkken aç.
+Ayrıntılar: docs\COK_OYUNCULU.md (Not Defteri ile açılır)
+
+KAYITLAR
+Karakterler, ayarlar ve eklediğin hikâyeler şuradadır:  %LOCALAPPDATA%\DungeonMasterAI
+Oyunun yeni sürümüne geçince kalırlar. Oyunu kaldırmak için oyun klasörünü ve istersen burayı sil.
+Bu klasörü başkasına gönderme: girdiysen API anahtarın da içindedir.
+
+SORUN BİLDİRMEK
+Ne yaptığını, ne beklediğini, ne olduğunu yaz; ekran görüntüsü ekle. Oyun açılmadıysa ya da takıldıysa
+%LOCALAPPDATA%\DungeonMasterAI\oyun.log dosyasını da gönder (yalnızca bu dosyayı).

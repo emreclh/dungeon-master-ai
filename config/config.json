@@ -1,0 +1,39 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "reload": true
+  },
+  "database": {
+    "url": "sqlite:///./saves/dnd_game.db",
+    "echo": false,
+    "pool_pre_ping": true
+  },
+  "game": {
+    "context_window": 10,
+    "default_dc": 14,
+    "starting_gold": 50
+  },
+  "llm": {
+    "base_url": "http://localhost:11434",
+    "main_model": "gemma3:12b",
+    "summary_model": "gemma3:12b",
+    "temperature": 0.85,
+    "top_p": 0.9,
+    "repeat_penalty": 1.15,
+    "num_ctx": 8192,
+    "max_tokens": 600,
+    "keep_alive": "30m",
+    "structured_output_retries": 3,
+    "summary_temperature": 0.3,
+    "mode": "auto",
+    "cloud_provider": "anthropic",
+    "cloud_model": "claude-haiku-5-5",
+    "cloud_max_tokens": 1024,
+    "cloud_thinking": "disabled",
+    "narration_length": "long",
+    "cloud_price_in": 0.10,
+    "cloud_price_out": 0.50,
+    "monthly_budget_usd": 0
+  }
+}

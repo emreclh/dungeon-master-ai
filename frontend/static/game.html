@@ -1,0 +1,2698 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dungeon Master AI — Oyun</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@700&family=Crimson+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ════════════════════════════════
+       TOKENS
+    ════════════════════════════════ */
+    :root {
+      --bg:           #07070f;
+      --surface:      #0f0f1a;
+      --surface-2:    #141422;
+      --surface-3:    #1b1b2e;
+      --border:       #252540;
+      --border-hi:    #3d3d70;
+
+      --gold:         #c9a84c;
+      --gold-light:   #f0d178;
+      --gold-dim:     #5c4415;
+      --gold-glow:    rgba(201,168,76,.22);
+
+      --purple:       #7c3aed;
+      --purple-light: #a78bfa;
+
+      --green:        #16a34a;
+      --green-light:  #4ade80;
+      --amber:        #d97706;
+      --amber-light:  #fbbf24;
+      --red:          #dc2626;
+      --red-light:    #f87171;
+
+      --text:         #e6e4f0;
+      --text-muted:   #706e88;
+      --text-faint:   #353452;
+
+      --tr: .22s cubic-bezier(.4,0,.2,1);
+      --rad: 10px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Crimson Text', Georgia, serif;
+      font-size: 16px;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ════════════════════════════════
+       TOP BAR
+    ════════════════════════════════ */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px;
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .top-brand {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: .12em;
+      white-space: nowrap;
+    }
+
+    .top-divider { width: 1px; height: 28px; background: var(--border); flex-shrink: 0; }
+
+    .top-location {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'Cinzel', serif;
+      font-size: .78rem;
+      color: var(--text-muted);
+      letter-spacing: .1em;
+    }
+
+    .loc-icon { font-size: 1rem; }
+
+    .top-world {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-left: auto;
+      font-size: .78rem;
+      color: var(--text-muted);
+    }
+
+    .world-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-family: 'Cinzel', serif;
+      font-size: .68rem;
+      letter-spacing: .08em;
+    }
+
+    .turn-badge {
+      font-family: 'Cinzel', serif;
+      font-size: .72rem;
+      color: var(--gold);
+      letter-spacing: .15em;
+      background: var(--gold-dim);
+      border: 1px solid var(--gold-dim);
+      border-radius: 20px;
+      padding: 3px 12px;
+    }
+
+    .top-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--rad);
+      color: var(--text-muted);
+      padding: 4px 12px;
+      font-size: .75rem;
+      cursor: pointer;
+      font-family: 'Cinzel', serif;
+      letter-spacing: .06em;
+      transition: var(--tr);
+    }
+    .top-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+    /* ════════════════════════════════
+       MAIN LAYOUT
+    ════════════════════════════════ */
+    #game-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 248px 1fr 230px;
+      overflow: hidden;
+    }
+
+    /* ════════════════════════════════
+       LEFT SIDEBAR — CHARACTER
+    ════════════════════════════════ */
+    #sidebar-left {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    #sidebar-left::-webkit-scrollbar { width: 4px; }
+    #sidebar-left::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 2px; }
+
+    .char-portrait-wrap {
+      background: linear-gradient(160deg, var(--surface-3), var(--surface-2));
+      border-bottom: 1px solid var(--border);
+      padding: 22px 20px 18px;
+      text-align: center;
+    }
+
+    .char-portrait-icon {
+      font-size: 3.4rem;
+      display: block;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 4px 16px rgba(201,168,76,.3));
+    }
+
+    .char-name-disp {
+      font-family: 'Cinzel', serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      letter-spacing: .06em;
+      margin-bottom: 3px;
+    }
+
+    .char-meta-disp {
+      font-size: .78rem;
+      color: var(--text-muted);
+      letter-spacing: .05em;
+    }
+
+    .char-level {
+      display: inline-block;
+      margin-top: 8px;
+      background: var(--gold-dim);
+      border: 1px solid var(--gold-dim);
+      border-radius: 20px;
+      padding: 2px 14px;
+      font-family: 'Cinzel', serif;
+      font-size: .68rem;
+      color: var(--gold);
+      letter-spacing: .12em;
+    }
+
+    /* ── HP / Mana ── */
+    .vitals-section {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vital-row { display: flex; flex-direction: column; gap: 5px; }
+
+    .vital-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .vital-label {
+      font-family: 'Cinzel', serif;
+      font-size: .65rem;
+      letter-spacing: .18em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+    }
+
+    .vital-value {
+      font-family: 'Cinzel', serif;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .vital-bar {
+      height: 7px;
+      background: var(--surface-3);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .vital-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .6s cubic-bezier(.34,1.56,.64,1),
+                  background .4s ease;
+    }
+
+    #hp-fill    { background: var(--green); }
+    #mana-fill  { background: var(--purple); }
+
+    @keyframes hp-pulse {
+      0%,100% { opacity: 1; }
+      50%      { opacity: .5; }
+    }
+
+    /* ── Stats ── */
+    .stats-section {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-label {
+      font-family: 'Cinzel', serif;
+      font-size: .62rem;
+      letter-spacing: .22em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .stats-compact {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .stat-mini {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+
+    .stat-mini-name {
+      font-family: 'Cinzel', serif;
+      font-size: .55rem;
+      letter-spacing: .15em;
+      color: var(--text-faint);
+      margin-bottom: 2px;
+    }
+
+    .stat-mini-val {
+      font-family: 'Cinzel', serif;
+      font-size: .95rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .stat-mini-mod {
+      font-size: .62rem;
+      font-family: 'Cinzel', serif;
+    }
+    .mod-pos { color: var(--green-light); }
+    .mod-neg { color: var(--red-light); }
+    .mod-neu { color: var(--text-faint); }
+
+    /* ── Skills ── */
+    .skills-section {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .skill-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .skill-tag {
+      font-size: .68rem;
+      font-family: 'Cinzel', serif;
+      letter-spacing: .06em;
+      padding: 3px 10px;
+      background: rgba(124,58,237,.12);
+      border: 1px solid rgba(124,58,237,.25);
+      border-radius: 20px;
+      color: var(--purple-light);
+      cursor: default;
+    }
+
+    /* Seviye atlayarak kazanilan yetenekler altin rengi */
+    .skill-tag-learned {
+      background: rgba(201,168,76,.12);
+      border-color: rgba(201,168,76,.35);
+      color: var(--gold);
+    }
+
+    /* Yeni kazanildiginda parlama animasyonu */
+    .skill-tag-new {
+      animation: skill-glow 2s ease;
+    }
+    @keyframes skill-glow {
+      0%,100% { box-shadow: none; }
+      20%      { box-shadow: 0 0 14px var(--gold-glow); transform: scale(1.08); }
+    }
+
+    /* Seviye atlama buyuk banner */
+    #levelup-banner {
+      display: none;
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1000;
+      background: linear-gradient(135deg, #1a1200, #2a1e00);
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 32px 48px;
+      text-align: center;
+      box-shadow: 0 0 60px var(--gold-glow), 0 0 120px rgba(201,168,76,.12);
+      animation: banner-pop .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    #levelup-banner.show { display: block; }
+    @keyframes banner-pop {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
+      to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    .lu-title {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1.6rem;
+      color: var(--gold-light);
+      letter-spacing: .12em;
+      text-shadow: 0 0 20px var(--gold-glow);
+      margin-bottom: 6px;
+    }
+    .lu-level {
+      font-family: 'Cinzel', serif;
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--gold);
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+    .lu-skills {
+      font-family: 'Crimson Text', serif;
+      font-size: 1rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 280px;
+    }
+
+    /* ── Inventory ── */
+    .inv-section {
+      padding: 14px 18px;
+      flex: 1;
+    }
+
+    .inv-items { display: flex; flex-direction: column; gap: 6px; }
+
+    .inv-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: .82rem;
+      color: var(--text-muted);
+    }
+
+    .inv-item-icon { font-size: 1rem; flex-shrink: 0; }
+    .inv-item-name { flex: 1; }
+    .inv-item-type { font-size: .65rem; color: var(--text-faint); font-family: 'Cinzel', serif; }
+
+    /* ── XP Bar ── */
+    .xp-section {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .xp-bar { height: 4px; background: var(--surface-3); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+    .xp-fill { height: 100%; background: var(--gold); border-radius: 2px; transition: width .8s ease; }
+
+    /* ════════════════════════════════
+       CENTER — CHAT
+    ════════════════════════════════ */
+    #main-area {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* ── Chat Scroll ── */
+    #chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 24px 28px;
+      scroll-behavior: smooth;
+    }
+
+    #chat-scroll::-webkit-scrollbar { width: 5px; }
+    #chat-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── Messages ── */
+    .msg { margin-bottom: 20px; animation: msg-in .3s ease; }
+
+    @keyframes msg-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* DM Message */
+    .msg-dm .msg-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 var(--rad) var(--rad) var(--rad);
+      padding: 16px 20px;
+      max-width: 86%;
+      position: relative;
+    }
+
+    .msg-dm .msg-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .dm-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--gold-dim);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .8rem;
+      flex-shrink: 0;
+    }
+
+    .msg-sender {
+      font-family: 'Cinzel', serif;
+      font-size: .68rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .msg-turn {
+      font-size: .65rem;
+      color: var(--text-faint);
+      margin-left: auto;
+      font-family: 'Cinzel', serif;
+    }
+
+    .msg-body {
+      font-size: .96rem;
+      color: var(--text);
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    /* Bold & italic support */
+    .msg-body b, .msg-body strong { color: var(--gold-light); font-weight: 600; }
+    .msg-body em, .msg-body i     { color: var(--text-muted); }
+
+    /* Player Message */
+    .msg-player { display: flex; justify-content: flex-end; }
+
+    .msg-player .msg-bubble {
+      background: rgba(124,58,237,.12);
+      border: 1px solid rgba(124,58,237,.28);
+      border-right: 3px solid var(--purple);
+      border-radius: var(--rad) 0 var(--rad) var(--rad);
+      padding: 12px 18px;
+      max-width: 70%;
+    }
+
+    .msg-player .msg-sender { color: var(--purple-light); justify-content: flex-end; }
+    .msg-player .msg-body   { color: #c4c0d8; font-size: .92rem; }
+
+    /* ── Dice Chip ── */
+    .dice-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-family: 'Cinzel', serif;
+      font-size: .7rem;
+      letter-spacing: .06em;
+      border: 1px solid;
+    }
+
+    .dice-chip.success  { background: rgba(22,163,74,.12);  border-color: rgba(22,163,74,.3);  color: var(--green-light); }
+    .dice-chip.failure  { background: rgba(220,38,38,.12);  border-color: rgba(220,38,38,.3);  color: var(--red-light); }
+    .dice-chip.crit     { background: rgba(201,168,76,.18); border-color: rgba(201,168,76,.4); color: var(--gold-light); }
+    .dice-chip.crit-fail{ background: rgba(220,38,38,.2);   border-color: rgba(220,38,38,.5);  color: #ff6b6b; }
+
+    /* Typing Indicator */
+    .msg-typing .msg-bubble {
+      background: var(--surface-2);
+      border: 1px dashed var(--border-hi);
+      border-radius: var(--rad);
+      padding: 14px 20px;
+      max-width: 200px;
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      height: 20px;
+    }
+
+    .typing-dots span {
+      width: 7px; height: 7px;
+      background: var(--gold-dim);
+      border-radius: 50%;
+      animation: bounce .9s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: .18s; }
+    .typing-dots span:nth-child(3) { animation-delay: .36s; }
+
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); }
+      30%          { transform: translateY(-8px); background: var(--gold); }
+    }
+
+    /* ════════════════════════════════
+       BATTLE MENU (RPGMaker style)
+    ════════════════════════════════ */
+    #battle-menu {
+      display: none;
+      border-top: 1px solid rgba(220,38,38,.35);
+      background: linear-gradient(180deg, rgba(220,38,38,.06), var(--surface));
+      padding: 14px 20px 16px;
+      flex-shrink: 0;
+    }
+    #battle-menu.active { display: block; }
+
+    .bm-title {
+      font-family: 'Cinzel', serif;
+      font-size: .6rem;
+      letter-spacing: .28em;
+      color: var(--red-light);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bm-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(220,38,38,.25);
+    }
+
+    /* Ana aksiyon butonları */
+    #bm-main-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .bm-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 6px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-muted);
+      font-family: 'Cinzel', serif;
+      font-size: .62rem;
+      letter-spacing: .1em;
+      cursor: pointer;
+      transition: var(--tr);
+    }
+    .bm-btn:hover:not(:disabled) {
+      border-color: var(--red-light);
+      color: var(--red-light);
+      background: var(--surface-3);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(220,38,38,.2);
+    }
+    .bm-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .bm-btn .bm-icon { font-size: 1.3rem; }
+
+    .bm-btn.attack { border-color: rgba(220,38,38,.3); }
+    .bm-btn.attack:hover:not(:disabled) { border-color: var(--red); color: var(--red-light); box-shadow: 0 4px 16px rgba(220,38,38,.3); }
+    .bm-btn.item   { border-color: rgba(22,163,74,.3); }
+    .bm-btn.item:hover:not(:disabled)   { border-color: var(--green); color: var(--green-light); box-shadow: 0 4px 16px rgba(22,163,74,.2); }
+    .bm-btn.skill  { border-color: rgba(124,58,237,.3); }
+    .bm-btn.skill:hover:not(:disabled)  { border-color: var(--purple); color: var(--purple-light); box-shadow: 0 4px 16px rgba(124,58,237,.2); }
+    .bm-btn.flee   { border-color: rgba(217,119,6,.3); }
+    .bm-btn.flee:hover:not(:disabled)   { border-color: var(--amber); color: var(--amber-light); box-shadow: 0 4px 16px rgba(217,119,6,.2); }
+
+    /* İkincil panel (hedef seçim veya eşya listesi) */
+    #bm-sub-panel {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      animation: bm-slide-in .15s ease;
+    }
+    #bm-sub-panel.active { display: flex; }
+
+    @keyframes bm-slide-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .bm-sub-label {
+      font-family: 'Cinzel', serif;
+      font-size: .58rem;
+      letter-spacing: .2em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+    }
+
+    .bm-target-list, .bm-item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .bm-target-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Crimson Text', serif;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: var(--tr);
+      text-align: left;
+    }
+    .bm-target-btn:hover {
+      border-color: var(--red-light);
+      background: rgba(220,38,38,.08);
+      color: var(--red-light);
+    }
+    .bm-target-btn .tgt-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .bm-target-btn .tgt-hp {
+      margin-left: auto;
+      font-family: 'Cinzel', serif;
+      font-size: .65rem;
+      color: var(--red-light);
+    }
+    .bm-target-btn .tgt-hp-bar {
+      width: 50px;
+      height: 4px;
+      background: var(--surface-3);
+      border-radius: 2px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .bm-target-btn .tgt-hp-fill { height: 100%; background: var(--red); border-radius: 2px; }
+
+    .bm-item-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      background: var(--surface-2);
+      border: 1px solid rgba(22,163,74,.2);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Crimson Text', serif;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: var(--tr);
+    }
+    .bm-item-btn:hover { border-color: var(--green); background: rgba(22,163,74,.08); color: var(--green-light); }
+    .bm-item-btn .itm-count { margin-left: auto; font-size: .7rem; color: var(--text-faint); font-family: 'Cinzel', serif; }
+
+    .bm-back-btn {
+      padding: 4px 12px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text-faint);
+      font-family: 'Cinzel', serif;
+      font-size: .6rem;
+      letter-spacing: .1em;
+      cursor: pointer;
+      transition: var(--tr);
+      align-self: flex-start;
+    }
+    .bm-back-btn:hover { border-color: var(--border-hi); color: var(--text-muted); }
+
+    /* ── Input Zone ── */
+    #input-zone {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 20px 16px;
+      flex-shrink: 0;
+    }
+
+    #quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .qa-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: .78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: 'Crimson Text', serif;
+      transition: var(--tr);
+    }
+    .qa-btn:hover { border-color: var(--gold-dim); color: var(--gold); background: var(--surface-3); }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    #action-input {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--rad);
+      padding: 10px 16px;
+      font-family: 'Crimson Text', serif;
+      font-size: 1rem;
+      color: var(--text);
+      resize: none;
+      outline: none;
+      transition: var(--tr);
+      min-height: 44px;
+      max-height: 110px;
+    }
+    #action-input:focus { border-color: var(--gold-dim); background: var(--surface-3); }
+    #action-input::placeholder { color: var(--text-faint); }
+
+    #send-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #4a2600, #6b3a00);
+      border: 1.5px solid var(--gold-dim);
+      border-radius: var(--rad);
+      padding: 10px 22px;
+      font-family: 'Cinzel', serif;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      color: var(--gold);
+      cursor: pointer;
+      transition: var(--tr);
+      white-space: nowrap;
+      align-self: stretch;
+    }
+    #send-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      box-shadow: 0 0 20px var(--gold-glow);
+      color: var(--gold-light);
+      transform: translateY(-1px);
+    }
+    #send-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ════════════════════════════════
+       RIGHT SIDEBAR — WORLD
+    ════════════════════════════════ */
+    #sidebar-right {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    #sidebar-right::-webkit-scrollbar { width: 4px; }
+    #sidebar-right::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 2px; }
+
+    .panel-section {
+      padding: 16px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .quest-text {
+      font-size: .85rem;
+      color: var(--text);
+      line-height: 1.5;
+      font-style: italic;
+      background: rgba(124,58,237,.08);
+      border: 1px solid rgba(124,58,237,.18);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .quest-text::before { content: '🎯 '; }
+
+    /* Dice Roll Log */
+    .roll-log { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+
+    .roll-entry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .75rem;
+      color: var(--text-muted);
+      padding: 5px 8px;
+      background: var(--surface-2);
+      border-radius: 6px;
+      font-family: 'Cinzel', serif;
+      letter-spacing: .04em;
+    }
+
+    .roll-entry .re-die { font-size: .9rem; }
+    .roll-entry .re-stat { color: var(--gold-dim); font-size: .62rem; }
+    .roll-entry .re-total { margin-left: auto; font-weight: 700; }
+    .roll-entry .re-total.s { color: var(--green-light); }
+    .roll-entry .re-total.f { color: var(--red-light); }
+    .roll-entry .re-total.c { color: var(--gold-light); }
+
+    /* Combat Panel */
+    #combat-panel {
+      display: none;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(220,38,38,.08), transparent);
+      border-left: 3px solid var(--red);
+    }
+    #combat-panel.active { display: block; }
+
+    .combat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .combat-label {
+      font-family: 'Cinzel', serif;
+      font-size: .68rem;
+      letter-spacing: .2em;
+      color: var(--red-light);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .combat-round-badge {
+      font-family: 'Cinzel', serif;
+      font-size: .65rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: rgba(220,38,38,.15);
+      border: 1px solid rgba(220,38,38,.3);
+      color: var(--red-light);
+      letter-spacing: .1em;
+    }
+
+    .enemy-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+
+    .enemy-entry {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .enemy-entry.dead { opacity: .4; }
+
+    .enemy-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 4px;
+    }
+
+    .enemy-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .enemy-name {
+      font-family: 'Cinzel', serif;
+      font-size: .72rem;
+      letter-spacing: .06em;
+      color: var(--text);
+      flex: 1;
+    }
+    .enemy-hp-text {
+      font-family: 'Cinzel', serif;
+      font-size: .68rem;
+      color: var(--red-light);
+    }
+
+    .enemy-hp-bar {
+      height: 5px;
+      background: var(--surface-3);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .enemy-hp-fill {
+      height: 100%;
+      background: var(--red);
+      border-radius: 3px;
+      transition: width .4s ease;
+    }
+
+    .initiative-list {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .init-badge {
+      font-family: 'Cinzel', serif;
+      font-size: .6rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      letter-spacing: .05em;
+    }
+    .init-badge.player { background: rgba(124,58,237,.15); border-color: rgba(124,58,237,.3); color: var(--purple-light); }
+    .init-badge.active  { border-color: var(--gold-dim); color: var(--gold); background: rgba(201,168,76,.12); }
+
+    .combat-flee-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 5px;
+      background: none;
+      border: 1px solid rgba(220,38,38,.3);
+      border-radius: 6px;
+      color: var(--red-light);
+      font-family: 'Cinzel', serif;
+      font-size: .65rem;
+      letter-spacing: .1em;
+      cursor: pointer;
+      transition: var(--tr);
+    }
+    .combat-flee-btn:hover { background: rgba(220,38,38,.1); border-color: var(--red); }
+
+    /* World info */
+    .world-info-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .8rem;
+      color: var(--text-muted);
+      padding: 5px 0;
+    }
+
+    .world-info-row .wi-icon { font-size: .95rem; width: 20px; }
+    .world-info-row .wi-label {
+      font-family: 'Cinzel', serif;
+      font-size: .6rem;
+      letter-spacing: .12em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      min-width: 50px;
+    }
+    .world-info-row .wi-val { color: var(--text); }
+
+    /* ════════════════════════════════
+       DICE OVERLAY
+    ════════════════════════════════ */
+    #dice-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7,7,15,.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease;
+    }
+    #dice-overlay.show { opacity: 1; pointer-events: all; }
+
+    .dice-card {
+      background: var(--surface-2);
+      border: 2px solid var(--gold-dim);
+      border-radius: 20px;
+      padding: 40px 56px;
+      text-align: center;
+      box-shadow: 0 0 80px rgba(201,168,76,.15), 0 24px 64px rgba(0,0,0,.8);
+      min-width: 280px;
+    }
+
+    .dice-stat-label {
+      font-family: 'Cinzel', serif;
+      font-size: .72rem;
+      letter-spacing: .3em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .dice-d20-icon {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 8px;
+      animation: dice-spin .5s ease-in-out;
+    }
+
+    @keyframes dice-spin {
+      0%   { transform: rotate(0deg) scale(.6); opacity: 0; }
+      60%  { transform: rotate(380deg) scale(1.15); }
+      100% { transform: rotate(360deg) scale(1); opacity: 1; }
+    }
+
+    .dice-number {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 5rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 12px;
+      transition: color .3s ease;
+    }
+
+    .dice-breakdown {
+      font-family: 'Cinzel', serif;
+      font-size: .82rem;
+      color: var(--text-muted);
+      letter-spacing: .12em;
+      margin-bottom: 10px;
+    }
+
+    .dice-result-text {
+      font-family: 'Cinzel', serif;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: .15em;
+      padding: 6px 20px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+
+    .dice-result-text.crit     { background: rgba(201,168,76,.2); color: var(--gold-light); border: 1px solid var(--gold-dim); }
+    .dice-result-text.crit-fail{ background: rgba(220,38,38,.2);  color: var(--red-light);  border: 1px solid rgba(220,38,38,.4); }
+    .dice-result-text.success  { background: rgba(22,163,74,.18); color: var(--green-light); border: 1px solid rgba(22,163,74,.3); }
+    .dice-result-text.failure  { background: rgba(220,38,38,.12); color: var(--red-light);  border: 1px solid rgba(220,38,38,.25); }
+
+    /* ════════════════════════════════
+       FLASH EFFECT
+    ════════════════════════════════ */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    @keyframes flash-success { 0%{opacity:.15} 100%{opacity:0} }
+    @keyframes flash-fail    { 0%{opacity:.2}  100%{opacity:0} }
+
+    .flash-overlay.success {
+      background: var(--green);
+      animation: flash-success .6s ease forwards;
+    }
+    .flash-overlay.fail {
+      background: var(--red);
+      animation: flash-fail .6s ease forwards;
+    }
+
+    /* ════════════════════════════════
+       TOAST
+    ════════════════════════════════ */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: var(--rad);
+      padding: 10px 22px;
+      font-size: .88rem;
+      white-space: nowrap;
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+      z-index: 200;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.gold  { border-color: var(--gold); color: var(--gold-light); }
+    #toast.error { border-color: var(--red);  color: var(--red-light); }
+
+    /* LLM Status Badge */
+    .llm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 11px;
+      border-radius: 20px;
+      font-family: 'Cinzel', serif;
+      font-size: .65rem;
+      letter-spacing: .1em;
+      border: 1px solid;
+      transition: var(--tr);
+    }
+    .llm-badge.llm-on  { background: rgba(22,163,74,.12); border-color: rgba(22,163,74,.3); color: var(--green-light); }
+    .llm-badge.llm-off { background: rgba(201,168,76,.08); border-color: var(--gold-dim);   color: var(--gold); }
+    .llm-badge.llm-chk { background: var(--surface-2); border-color: var(--border); color: var(--text-faint); animation: pulse .8s ease-in-out infinite; }
+    /* ════════════════════════════════
+       CHARACTER MODAL (PARCHMENT)
+    ════════════════════════════════ */
+    .char-modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: var(--tr);
+    }
+    .char-modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+    .char-modal {
+      width: 580px; max-width: 90vw; height: 80vh; max-height: 800px;
+      background: #e8dcb8;
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(200, 180, 140, 0.2) 0%, rgba(130, 100, 50, 0.8) 100%),
+        url('data:image/svg+xml;utf8,<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" stitchTiles="stitch"/></filter><rect width="200" height="200" filter="url(%23n)" opacity="0.1"/></svg>');
+      border: 3px solid #6b4c2a;
+      border-radius: 4px;
+      box-shadow: inset 0 0 40px rgba(80, 50, 20, 0.8), 0 10px 40px rgba(0,0,0,0.8);
+      color: #3e2712;
+      display: flex; flex-direction: column;
+      position: relative;
+      font-family: 'Crimson Text', serif;
+      transform: translateY(20px); transition: var(--tr);
+    }
+    .char-modal-overlay.active .char-modal { transform: translateY(0); }
+
+    .char-modal-close {
+      position: absolute; top: 15px; right: 20px;
+      background: none; border: none; font-size: 1.5rem; color: #5a3a18;
+      cursor: pointer; transition: var(--tr); z-index: 10;
+    }
+    .char-modal-close:hover { color: #8c1e1e; transform: scale(1.1); }
+
+    .char-modal-header {
+      text-align: center; padding: 25px 20px 15px;
+      border-bottom: 2px dashed rgba(90, 58, 24, 0.4);
+    }
+    .char-modal-header h2 {
+      font-family: 'Cinzel Decorative', serif; font-size: 2.2rem;
+      color: #4a2e15; margin-bottom: 5px; text-shadow: 1px 1px 2px rgba(255,255,255,0.4);
+    }
+    .cm-subtitle {
+      font-family: 'Cinzel', serif; font-size: 0.9rem; color: #6b4c2a; letter-spacing: 0.05em; font-weight: 600;
+    }
+
+    .char-modal-tabs {
+      display: flex; gap: 4px; padding: 15px 20px 0;
+      border-bottom: 2px solid #5a3a18;
+    }
+    .cm-tab {
+      background: rgba(130, 90, 50, 0.15); border: 2px solid transparent; border-bottom: none;
+      padding: 8px 16px; font-family: 'Cinzel', serif; font-size: 0.85rem; font-weight: bold;
+      color: #5a3a18; border-radius: 6px 6px 0 0; cursor: pointer; transition: var(--tr);
+    }
+    .cm-tab:hover { background: rgba(130, 90, 50, 0.3); }
+    .cm-tab.active {
+      background: #e1d2aa; border-color: #5a3a18; color: #4a2e15;
+      margin-bottom: -2px; border-bottom: 2px solid #e1d2aa;
+    }
+
+    .char-modal-content {
+      flex: 1; padding: 20px; overflow-y: auto; font-size: 1.05rem;
+    }
+    .char-modal-content::-webkit-scrollbar { width: 8px; }
+    .char-modal-content::-webkit-scrollbar-track { background: rgba(90, 58, 24, 0.1); border-radius: 4px; }
+    .char-modal-content::-webkit-scrollbar-thumb { background: #8c6a46; border-radius: 4px; }
+
+    .cm-section { margin-bottom: 20px; }
+    .cm-section-title {
+      font-family: 'Cinzel', serif; font-size: 1.2rem; color: #4a2e15;
+      border-bottom: 1px solid rgba(90, 58, 24, 0.3); padding-bottom: 4px; margin-bottom: 12px;
+    }
+    
+    .cm-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: center; }
+    .cm-stat-box { background: rgba(0,0,0,0.05); border: 1px solid rgba(90, 58, 24, 0.2); border-radius: 4px; padding: 10px 5px; }
+    .cm-stat-name { font-family: 'Cinzel', serif; font-size: 0.85rem; color: #6b4c2a; font-weight: bold; }
+    .cm-stat-val { font-size: 1.8rem; font-weight: bold; color: #3e2712; line-height: 1.1; margin: 5px 0; }
+    .cm-stat-mod { font-size: 0.9rem; color: #8c1e1e; font-weight: bold; background: rgba(255,255,255,0.5); border-radius: 20px; display: inline-block; padding: 2px 8px; border: 1px solid rgba(90,58,24,0.3); }
+
+    .cm-list-item {
+      display: flex; gap: 12px; padding: 12px; margin-bottom: 8px;
+      background: rgba(255,255,255,0.3); border: 1px solid rgba(90, 58, 24, 0.2); border-radius: 4px;
+    }
+    .cm-list-icon { font-size: 1.8rem; line-height: 1; display: flex; align-items: center; justify-content: center; width: 40px; }
+    .cm-list-info { flex: 1; }
+    .cm-list-title { font-weight: bold; color: #4a2e15; font-size: 1.1rem; display: flex; justify-content: space-between; }
+    .cm-list-tag { font-family: 'Cinzel', serif; font-size: 0.75rem; background: #6b4c2a; color: #f8e5c8; padding: 2px 6px; border-radius: 4px; font-weight: normal; }
+    .cm-list-desc { font-size: 0.95rem; color: #5a3a18; line-height: 1.4; margin-top: 4px; font-style: italic; }
+
+    .cm-xp-bar { width: 100%; height: 12px; background: rgba(0,0,0,0.1); border: 1px solid #6b4c2a; border-radius: 6px; overflow: hidden; margin-top: 5px; }
+    .cm-xp-fill { height: 100%; background: linear-gradient(90deg, #c9a84c, #fbbf24); transition: width 0.4s ease; }
+    .cm-xp-text { font-size: 0.85rem; font-family: 'Cinzel', serif; color: #5a3a18; text-align: right; margin-top: 4px; font-weight: bold; }
+  </style>
+</head>
+
+<body>
+
+  <!-- Flash overlay -->
+  <div class="flash-overlay" id="flash-overlay"></div>
+
+  <!-- Dice overlay -->
+  <div id="dice-overlay">
+    <div class="dice-card">
+      <div class="dice-stat-label" id="dice-stat-label">ZAR ATILIYOR</div>
+      <span class="dice-d20-icon">🎲</span>
+      <div class="dice-number" id="dice-number">?</div>
+      <div class="dice-breakdown" id="dice-breakdown">— + — = —</div>
+      <div class="dice-result-text" id="dice-result-text">...</div>
+    </div>
+  </div>
+
+  <!-- ══════════ CHARACTER MODAL ══════════ -->
+  <div class="char-modal-overlay" id="char-modal-overlay" onclick="if(event.target===this) closeCharacterModal()">
+    <div class="char-modal" id="char-modal">
+      <button class="char-modal-close" onclick="closeCharacterModal()">✖</button>
+      <div class="char-modal-header">
+        <h2 id="cm-name">Karakter Adı</h2>
+        <div class="cm-subtitle" id="cm-subtitle">Seviye 1 | İnsan Savaşçı</div>
+      </div>
+      <div class="char-modal-tabs">
+        <button class="cm-tab active" id="tab-btn-stats" onclick="switchCharTab('stats')">Durum</button>
+        <button class="cm-tab" id="tab-btn-equip" onclick="switchCharTab('equip')">Ekipman</button>
+        <button class="cm-tab" id="tab-btn-inv" onclick="switchCharTab('inv')">Envanter</button>
+        <button class="cm-tab" id="tab-btn-skills" onclick="switchCharTab('skills')">Yetenekler</button>
+      </div>
+      <div class="char-modal-content" id="cm-content-stats"></div>
+      <div class="char-modal-content" id="cm-content-equip" style="display:none"></div>
+      <div class="char-modal-content" id="cm-content-inv" style="display:none"></div>
+      <div class="char-modal-content" id="cm-content-skills" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- ══════════ TOP BAR ══════════ -->
+  <header id="top-bar">
+    <span class="top-brand">⚔ DM AI</span>
+    <div class="top-divider"></div>
+    <div class="top-location">
+      <span class="loc-icon">📍</span>
+      <span id="hdr-location">Yükleniyor…</span>
+    </div>
+    <div class="top-world">
+      <div class="world-chip"><span>🌙</span><span id="hdr-time">—</span></div>
+      <div class="world-chip"><span>☁</span><span id="hdr-weather">—</span></div>
+      <div class="turn-badge">TUR <span id="hdr-turn">0</span></div>
+      <span class="llm-badge llm-chk" id="llm-badge" title="LLM Motor Durumu">⏳ Kontrol…</span>
+      <button class="top-btn" onclick="openCharacterModal()">📜 Karakter</button>
+      <button class="top-btn" onclick="newGame()">↩ Yeni Oyun</button>
+    </div>
+  </header>
+
+  <!-- ════ LEVEL UP BANNER ════ -->
+  <div id="levelup-banner">
+    <div class="lu-title">SEVIYE ATLANDI!</div>
+    <div class="lu-level">SEVIYE 2</div>
+    <div class="lu-skills"></div>
+  </div>
+
+  <!-- ══════════ GAME LAYOUT ══════════ -->
+  <div id="game-layout">
+
+    <!-- ── LEFT SIDEBAR ── -->
+    <aside id="sidebar-left">
+
+      <!-- Portrait -->
+      <div class="char-portrait-wrap">
+        <span class="char-portrait-icon" id="char-icon">⚔</span>
+        <div class="char-name-disp" id="char-name">Yükleniyor…</div>
+        <div class="char-meta-disp" id="char-meta">— · —</div>
+        <span class="char-level" id="char-level">SEVİYE 1</span>
+      </div>
+
+      <!-- Vitals -->
+      <div class="vitals-section">
+        <div class="vital-row">
+          <div class="vital-header">
+            <span class="vital-label">❤ Can Puanı</span>
+            <span class="vital-value" id="hp-text" style="color:var(--green-light)">—/—</span>
+          </div>
+          <div class="vital-bar"><div class="vital-fill" id="hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="vital-row">
+          <div class="vital-header">
+            <span class="vital-label">💙 Mana</span>
+            <span class="vital-value" id="mana-text" style="color:var(--purple-light)">—/—</span>
+          </div>
+          <div class="vital-bar"><div class="vital-fill" id="mana-fill" style="width:100%"></div></div>
+        </div>
+        <div class="vital-row">
+          <div class="vital-header">
+            <span class="vital-label">🛡 Zırh Sınıfı</span>
+            <span class="vital-value" id="ac-text" style="color:var(--amber-light)">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-section">
+        <div class="panel-label">İstatistikler</div>
+        <div class="stats-compact" id="stats-compact"></div>
+      </div>
+
+      <!-- Skills -->
+      <div class="skills-section">
+        <div class="panel-label">Beceriler</div>
+        <div class="skill-tags" id="skill-tags"></div>
+      </div>
+
+      <!-- Inventory -->
+      <div class="inv-section">
+        <div class="panel-label">Eşyalar</div>
+        <div class="inv-items" id="inv-items"></div>
+      </div>
+
+      <!-- XP -->
+      <div class="xp-section">
+        <div class="vital-header" style="margin-bottom:2px">
+          <span class="vital-label">✨ Deneyim</span>
+          <span class="vital-value" id="xp-text" style="color:var(--gold);font-size:.72rem">0 XP</span>
+        </div>
+        <div class="xp-bar"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+      </div>
+
+    </aside>
+
+    <!-- ── MAIN CHAT ── -->
+    <main id="main-area">
+      <div id="chat-scroll">
+        <div id="chat-messages"></div>
+      </div>
+
+      <!-- ── BATTLE MENU (RPGMaker style) ── -->
+      <div id="battle-menu">
+        <div class="bm-title">⚔ Savaş Aksiyonu</div>
+        <!-- Ana 4 buton -->
+        <div id="bm-main-actions">
+          <button class="bm-btn attack" id="bm-attack-btn" onclick="bmShowTargets()">
+            <span class="bm-icon">⚔️</span><span>SALDIRI</span>
+          </button>
+          <button class="bm-btn skill" id="bm-skill-btn" onclick="bmShowSkills()">
+            <span class="bm-icon">✨</span><span>YETENEKLERİ</span>
+          </button>
+          <button class="bm-btn item" id="bm-item-btn" onclick="bmShowItems()">
+            <span class="bm-icon">🧪</span><span>EŞYALAR</span>
+          </button>
+          <button class="bm-btn flee" id="bm-flee-btn" onclick="bmFlee()">
+            <span class="bm-icon">🏃</span><span>KAÇ</span>
+          </button>
+        </div>
+        <!-- Alt panel: hedef seçim VEYA eşya listesi -->
+        <div id="bm-sub-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <span class="bm-sub-label" id="bm-sub-label">HEDEF SEÇ</span>
+            <button class="bm-back-btn" onclick="bmHideSub()">↩ Geri</button>
+          </div>
+          <div id="bm-sub-list"></div>
+        </div>
+      </div>
+
+      <div id="input-zone">
+        <div id="quick-actions">
+          <!-- Filled by JS -->
+        </div>
+        <div class="input-row">
+          <textarea
+            id="action-input"
+            placeholder="Ne yapmak istiyorsun? (Enter ile gönder)"
+            rows="1"
+          ></textarea>
+          <button id="send-btn" id="send-btn">
+            <span>⚔</span>
+            <span>GÖNDER</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── RIGHT SIDEBAR ── -->
+    <aside id="sidebar-right">
+
+      <!-- Combat Panel (hidden by default) -->
+      <div id="combat-panel">
+        <div class="combat-header">
+          <div class="combat-label">⚔ Savaş</div>
+          <span class="combat-round-badge" id="combat-round">Tur 1</span>
+        </div>
+        <div class="enemy-list" id="enemy-list"></div>
+        <div class="panel-label" style="margin-bottom:4px">Initiative Sırası</div>
+        <div class="initiative-list" id="initiative-list"></div>
+        <button class="combat-flee-btn" onclick="flee()">🏃 Kaç (DEX DC 12)</button>
+      </div>
+
+      <!-- Quest -->
+      <div class="panel-section">
+        <div class="panel-label">Aktif Görev</div>
+        <div class="quest-text" id="quest-text">Yükleniyor…</div>
+      </div>
+
+      <!-- World State -->
+      <div class="panel-section">
+        <div class="panel-label">Dünya Durumu</div>
+        <div class="world-info-row">
+          <span class="wi-icon">📍</span>
+          <span class="wi-label">Konum</span>
+          <span class="wi-val" id="wi-location">—</span>
+        </div>
+        <div class="world-info-row">
+          <span class="wi-icon">🌙</span>
+          <span class="wi-label">Zaman</span>
+          <span class="wi-val" id="wi-time">—</span>
+        </div>
+        <div class="world-info-row">
+          <span class="wi-icon">☁</span>
+          <span class="wi-label">Hava</span>
+          <span class="wi-val" id="wi-weather">—</span>
+        </div>
+        <div class="world-info-row">
+          <span class="wi-icon">💰</span>
+          <span class="wi-label">Altın</span>
+          <span class="wi-val" id="wi-gold" style="color:var(--gold)">—</span>
+        </div>
+      </div>
+
+      <!-- Dice Log -->
+      <div class="panel-section">
+        <div class="panel-label">Son Zarlar</div>
+        <div class="roll-log" id="roll-log">
+          <div style="font-size:.78rem;color:var(--text-faint);font-style:italic;">Henüz zar atılmadı</div>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <script>
+  /* ================================================================
+     DATA
+  ================================================================ */
+  const CLASS_ICONS = {
+    Warrior:'⛔', Rogue:'🗡', Wizard:'🔮',
+    Cleric:'✨', Ranger:'🌹', Paladin:'🛡',
+  };
+
+  const COMBAT_QUICK_ACTIONS = [
+    'Düşmana saldır', 'Kılıçla vur', 'İleri atıl',
+    'Büyü at', 'Savun', 'Kaç'
+  ];
+
+  const LOCATION_QUICK_ACTIONS = {
+    'Shadowveil Tavernası': [
+      'Barmen Rowan ile konuş',
+      'Kapüşonlu yabancıya yaklaş',
+      'Duyuru panosunu incele',
+      'Etrafı gözlemle',
+      'İçki ısmarla',
+      'Sessizce dinle',
+    ],
+    default: [
+      'Çevreyi incele',
+      'Dinle',
+      'İleri git',
+      'Etrafı araştır',
+    ],
+  };
+
+  const STAT_COLORS = {
+    STR:'#ef4444', DEX:'#22c55e', CON:'#f59e0b',
+    INT:'#3b82f6', WIS:'#a855f7', CHA:'#ec4899',
+  };
+
+  /* ================================================================
+     STATE
+  ================================================================ */
+  let gState = {
+    character: null,
+    world:     null,
+    combat:    null,
+    turn:      0,
+    sending:   false,
+    rollLog:   [],
+  };
+
+  /* ================================================================
+     INIT
+  ================================================================ */
+  window.addEventListener('DOMContentLoaded', () => {
+    loadGameState();
+    setupInput();
+  });
+
+  async function loadGameState() {
+    checkLLMStatus();
+    try {
+      const histRes = await fetch('/game/history');
+      if (!histRes.ok) { window.location.href = '/'; return; }
+      const histData = await histRes.json();
+      gState.character = histData.character;
+      gState.world     = histData.world;
+      gState.combat    = histData.combat || null;
+      populateUI();
+      renderCombatPanel(gState.combat);
+      if (histData.history && histData.history.length > 0) {
+        gState.turn = histData.history[histData.history.length-1].turn || 0;
+        renderHistory(histData.history);
+      } else {
+        await fetchIntro();
+      }
+    } catch (err) { window.location.href = '/'; }
+  }
+
+  async function checkLLMStatus() {
+    const badge = document.getElementById('llm-badge');
+    try {
+      const res  = await fetch('/llm/status');
+      const data = await res.json();
+      if (data.alive && data.model_ready) {
+        badge.className   = 'llm-badge llm-on';
+        badge.textContent = `🤖 Llama 3`;
+        badge.title       = `Ollama • ${data.model} hazır`;
+      } else if (data.alive) {
+        badge.className   = 'llm-badge llm-off';
+        badge.textContent = `⚠️ Model Yok`;
+        badge.title       = `Ollama çalışıyor ama ${data.model} çekilmemiş`;
+      } else {
+        badge.className   = 'llm-badge llm-off';
+        badge.textContent = '📓 Mock DM';
+        badge.title       = 'Ollama kapalı — Şablonlu yanıtlar kullanılıyor';
+      }
+    } catch {
+      badge.className   = 'llm-badge llm-off';
+      badge.textContent = '📓 Mock DM';
+    }
+  }
+
+  async function fetchIntro() {
+    const res  = await fetch('/action/intro');
+    const data = await res.json();
+    gState.character = data.character;
+    gState.world     = data.world;
+    populateUI();
+    addDMMessage(data.dm_response, null, 0);
+    scrollToBottom();
+  }
+
+  /* ================================================================
+     POPULATE UI
+  ================================================================ */
+  function populateUI() {
+    const c = gState.character;
+    const w = gState.world;
+    if (!c) return;
+
+    // Header
+    document.getElementById('hdr-location').textContent = w.current_location;
+    document.getElementById('hdr-time').textContent     = w.time_of_day;
+    document.getElementById('hdr-weather').textContent  = w.weather;
+    document.getElementById('hdr-turn').textContent     = gState.turn;
+
+    // Portrait
+    document.getElementById('char-icon').textContent  = CLASS_ICONS[c.class] || '⚔';
+    document.getElementById('char-name').textContent  = c.name;
+    document.getElementById('char-meta').textContent  = `${c.race} · ${c.class}`;
+    document.getElementById('char-level').textContent = `SEVİYE ${c.level}`;
+
+    // Vitals
+    updateHP(c.hp, false);
+    updateMana(c.mana, false);
+    document.getElementById('ac-text').textContent = `${c.ac} ZS`;
+
+    // Stats
+    buildStatsCompact(c.stats, c.modifiers);
+
+    // Skills — baslangic becerileri + kazanilmis yetenekler
+    const stEl = document.getElementById('skill-tags');
+    stEl.innerHTML = '';
+    (c.skills || []).forEach(sk => {
+      const el = document.createElement('div');
+      el.className = 'skill-tag';
+      el.textContent = sk;
+      stEl.appendChild(el);
+    });
+    (c.skills_learned || []).forEach(skill => {
+      const el = document.createElement('div');
+      el.className = 'skill-tag skill-tag-learned';
+      el.title = skill.description || '';
+      el.textContent = skill.name_tr || skill.name;
+      stEl.appendChild(el);
+    });
+
+    // Inventory
+    buildInventory(c.inventory);
+
+    // XP
+    updateXP(c.experience);
+
+    // World sidebar
+    document.getElementById('quest-text').textContent  = w.active_quest;
+    document.getElementById('wi-location').textContent = w.current_location;
+    document.getElementById('wi-time').textContent     = w.time_of_day;
+    document.getElementById('wi-weather').textContent  = w.weather;
+    document.getElementById('wi-gold').textContent     = `${c.gold} altın`;
+
+    // Quick actions
+    buildQuickActions(w.current_location);
+  }
+
+  /* ================================================================
+     CHARACTER MODAL
+  ================================================================ */
+  function openCharacterModal() {
+    const c = gState.character;
+    if (!c) return;
+
+    document.getElementById('cm-name').textContent = c.name;
+    document.getElementById('cm-subtitle').textContent = `Seviye ${c.level} | ${c.race} ${c.class}`;
+
+    // Stats sekmesi
+    const statsHtml = `
+      <div class="cm-section">
+        <div class="cm-section-title">Temel Nitelikler</div>
+        <div class="cm-stat-grid">
+          ${Object.entries(c.stats).map(([stat, val]) => {
+            const mod = c.modifiers?.[stat] ?? Math.floor((val-10)/2);
+            const modS = mod >= 0 ? `+${mod}` : `${mod}`;
+            return `
+              <div class="cm-stat-box">
+                <div class="cm-stat-name">${stat}</div>
+                <div class="cm-stat-val">${val}</div>
+                <div class="cm-stat-mod">${modS}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+      <div class="cm-section">
+        <div class="cm-section-title">Savaş Değerleri</div>
+        <div class="cm-list-item">
+          <div class="cm-list-icon">🛡</div>
+          <div class="cm-list-info">
+            <div class="cm-list-title">Zırh Sınıfı (AC)</div>
+            <div class="cm-list-desc">Karakterin hasardan kaçınma veya darbeyi savuşturma yeteneği. Güncel AC: ${c.ac}</div>
+          </div>
+        </div>
+        <div class="cm-list-item">
+          <div class="cm-list-icon">⚡</div>
+          <div class="cm-list-info">
+            <div class="cm-list-title">Yetkinlik (Proficiency)</div>
+            <div class="cm-list-desc">Karakterin usta olduğu alanlarda zarlara eklediği bonus. Güncel: +${c.proficiency ?? 2}</div>
+          </div>
+        </div>
+      </div>
+      <div class="cm-section">
+        <div class="cm-section-title">Deneyim (XP)</div>
+        <div class="cm-xp-bar"><div class="cm-xp-fill" style="width:${Math.min(100, ((c.experience) / ((c.experience || 1) + 500))*100)}%"></div></div>
+        <div class="cm-xp-text">${c.experience} XP</div>
+      </div>
+    `;
+    document.getElementById('cm-content-stats').innerHTML = statsHtml;
+
+    // Equip sekmesi
+    const eq = c.equipment || {};
+    let equipHtml = '<div class="cm-section"><div class="cm-section-title">Kuşanılanlar</div>';
+    if (eq.weapon) {
+      equipHtml += `
+        <div class="cm-list-item">
+          <div class="cm-list-icon">⚔</div>
+          <div class="cm-list-info">
+            <div class="cm-list-title">Silah: ${eq.weapon.name} <span class="cm-list-tag">${eq.weapon.damage} Hasar</span></div>
+            <div class="cm-list-desc">${eq.weapon.description || ''}</div>
+          </div>
+        </div>
+      `;
+    }
+    if (eq.armor) {
+      equipHtml += `
+        <div class="cm-list-item">
+          <div class="cm-list-icon">🛡</div>
+          <div class="cm-list-info">
+            <div class="cm-list-title">Zırh: ${eq.armor.name} <span class="cm-list-tag">${eq.armor.base_ac} AC</span></div>
+            <div class="cm-list-desc">${eq.armor.description || ''}</div>
+          </div>
+        </div>
+      `;
+    }
+    if (!eq.weapon && !eq.armor) equipHtml += '<p>Kuşanılmış ekipman yok.</p>';
+    equipHtml += '</div>';
+    document.getElementById('cm-content-equip').innerHTML = equipHtml;
+
+    // Inv sekmesi
+    const inv = c.inventory || [];
+    const ITEM_ICONS = { weapon:'⚔', consumable:'🧪', quest_item:'📜', misc:'🎒', armor:'🛡', tool:'🔧', default:'📦' };
+    let invHtml = '<div class="cm-section"><div class="cm-section-title">Çanta</div>';
+    if (inv.length === 0) invHtml += '<p>Çanta boş.</p>';
+    inv.forEach(item => {
+      const icon = ITEM_ICONS[item.type] || ITEM_ICONS.default;
+      let tags = [];
+      if (item.count) tags.push(`x${item.count}`);
+      if (item.heal) tags.push(`+${item.heal} Can`);
+      if (item.damage) tags.push(`${item.damage} Hasar`);
+      
+      invHtml += `
+        <div class="cm-list-item">
+          <div class="cm-list-icon">${icon}</div>
+          <div class="cm-list-info">
+            <div class="cm-list-title">${item.name} 
+              ${tags.length > 0 ? `<span class="cm-list-tag">${tags.join(' | ')}</span>` : ''}
+            </div>
+            <div class="cm-list-desc">${item.description || ''}</div>
+          </div>
+        </div>
+      `;
+    });
+    invHtml += `</div>
+      <div class="cm-section">
+        <div class="cm-section-title">Cüzdan</div>
+        <div class="cm-list-item" style="background: rgba(201,168,76,0.1); border-color: rgba(201,168,76,0.3);">
+          <div class="cm-list-icon" style="text-shadow: 0 0 10px rgba(201,168,76,0.5);">💰</div>
+          <div class="cm-list-info">
+            <div class="cm-list-title" style="color: #6b4c2a;">Altın Miktarı: ${c.gold ?? 0} gp</div>
+            <div class="cm-list-desc">Tüccarlarda harcayabileceğin altın paralar.</div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('cm-content-inv').innerHTML = invHtml;
+
+    // Skills sekmesi
+    let skillsHtml = '<div class="cm-section"><div class="cm-section-title">Özel Beceriler & Özellikler</div>';
+    if (c.skills && c.skills.length > 0) {
+      skillsHtml += `<p style="margin-bottom:10px; font-style:italic;">Yetenekli olduğun alanlar: ${c.skills.join(', ')}</p>`;
+    }
+    const learned = c.skills_learned || [];
+    if (learned.length === 0) {
+      skillsHtml += '<p>Henüz özel bir yetenek açılmadı.</p>';
+    } else {
+      learned.forEach(skill => {
+        const isPassive = skill.type === 'passive';
+        const typeLabel = skill.type === 'spell' ? 'Büyü' : (isPassive ? 'Pasif' : 'Aktif');
+        const icon = skill.type === 'spell' ? '🔮' : (isPassive ? '✨' : '⚔');
+        skillsHtml += `
+          <div class="cm-list-item">
+            <div class="cm-list-icon">${icon}</div>
+            <div class="cm-list-info">
+              <div class="cm-list-title">${skill.name_tr || skill.name} <span class="cm-list-tag">${typeLabel}</span></div>
+              <div class="cm-list-desc">${skill.description || ''}</div>
+            </div>
+          </div>
+        `;
+      });
+    }
+    skillsHtml += '</div>';
+    document.getElementById('cm-content-skills').innerHTML = skillsHtml;
+
+    // Modalı aç
+    document.getElementById('char-modal-overlay').classList.add('active');
+  }
+
+  function closeCharacterModal() {
+    document.getElementById('char-modal-overlay').classList.remove('active');
+  }
+
+  function switchCharTab(tab) {
+    const tabs = ['stats', 'equip', 'inv', 'skills'];
+    tabs.forEach(t => {
+      document.getElementById(`tab-btn-${t}`).classList.toggle('active', t === tab);
+      document.getElementById(`cm-content-${t}`).style.display = t === tab ? 'block' : 'none';
+    });
+  }
+
+  function buildStatsCompact(stats, mods) {
+    const el = document.getElementById('stats-compact');
+    el.innerHTML = '';
+    Object.entries(stats).forEach(([stat, val]) => {
+      const mod = mods[stat] ?? Math.floor((val-10)/2);
+      const modC = mod > 0 ? 'mod-pos' : mod < 0 ? 'mod-neg' : 'mod-neu';
+      const modS = mod >= 0 ? `+${mod}` : `${mod}`;
+      el.innerHTML += `
+        <div class="stat-mini" style="border-color:${STAT_COLORS[stat]}22">
+          <div class="stat-mini-name">${stat}</div>
+          <div class="stat-mini-val" style="color:${STAT_COLORS[stat]}">${val}</div>
+          <div class="stat-mini-mod ${modC}">${modS}</div>
+        </div>`;
+    });
+  }
+
+  function buildInventory(items) {
+    const el = document.getElementById('inv-items');
+    el.innerHTML = '';
+    const ITEM_ICONS = {
+      weapon:'⚔', consumable:'🧪', quest_item:'📜',
+      misc:'🎒', armor:'🛡', tool:'🔧', default:'📦'
+    };
+    (items || []).forEach(item => {
+      const icon = ITEM_ICONS[item.type] || ITEM_ICONS.default;
+      const extra = item.damage
+        ? item.damage
+        : item.heal
+        ? `${item.heal} iyileş`
+        : item.count
+        ? `×${item.count}`
+        : '';
+      el.innerHTML += `
+        <div class="inv-item">
+          <span class="inv-item-icon">${icon}</span>
+          <span class="inv-item-name">${item.name}</span>
+          ${extra ? `<span class="inv-item-type">${extra}</span>` : ''}
+        </div>`;
+    });
+  }
+
+  function buildQuickActions(location) {
+    const el = document.getElementById('quick-actions');
+    el.innerHTML = '';
+    const actions = LOCATION_QUICK_ACTIONS[location] || LOCATION_QUICK_ACTIONS.default;
+    actions.forEach(act => {
+      const btn = document.createElement('button');
+      btn.className   = 'qa-btn';
+      btn.textContent = act;
+      btn.onclick     = () => {
+        document.getElementById('action-input').value = act;
+        document.getElementById('action-input').focus();
+      };
+      el.appendChild(btn);
+    });
+  }
+
+  /* ================================================================
+     RENDER HISTORY
+  ================================================================ */
+  function renderHistory(history) {
+    history.forEach(turn => {
+      if (turn.player_action !== '[Macera Başlıyor]') {
+        addPlayerMessage(turn.player_action, false);
+      }
+      if (turn.dm_response) {
+        addDMMessage(turn.dm_response, turn.dice_roll, turn.turn, false);
+        if (turn.dice_roll) addToRollLog(turn.dice_roll);
+      }
+    });
+    document.getElementById('hdr-turn').textContent = gState.turn =
+      history.filter(t => t.turn > 0).length;
+    scrollToBottom(false);
+  }
+
+  /* ================================================================
+     COMBAT PANEL + BATTLE MENU
+  ================================================================ */
+  function renderCombatPanel(combat) {
+    const panel      = document.getElementById('combat-panel');
+    const battleMenu = document.getElementById('battle-menu');
+    const inputZone  = document.getElementById('input-zone');
+
+    if (!combat || !combat.in_combat) {
+      panel.classList.remove('active');
+      battleMenu.classList.remove('active');
+      inputZone.style.display = '';
+      buildQuickActions(gState.world?.current_location);
+      return;
+    }
+
+    panel.classList.add('active');
+    // Savaş menüsünü aç, normal metin kutusunu gizle
+    battleMenu.classList.add('active');
+    inputZone.style.display = 'none';
+    bmHideSub(); // Alt paneli sıfırla
+
+    document.getElementById('combat-round').textContent = `Tur ${combat.round}`;
+
+    // Düşman listesi (sağ sidebar)
+    const enemyList = document.getElementById('enemy-list');
+    enemyList.innerHTML = '';
+    (combat.enemies || []).forEach(e => {
+      const pct  = Math.max(0, (e.hp.current / e.hp.max) * 100);
+      const dead = !e.alive || e.hp.current <= 0;
+      enemyList.innerHTML += `
+        <div class="enemy-entry ${dead ? 'dead' : ''}">
+          <div class="enemy-row">
+            <span class="enemy-icon">${e.icon}</span>
+            <span class="enemy-name">${e.name}</span>
+            <span class="enemy-hp-text">${e.hp.current}/${e.hp.max}</span>
+          </div>
+          <div class="enemy-hp-bar">
+            <div class="enemy-hp-fill" style="width:${pct}%"></div>
+          </div>
+        </div>`;
+    });
+
+    // Initiative sırası
+    const initList = document.getElementById('initiative-list');
+    initList.innerHTML = '';
+    (combat.initiative_order || []).forEach(o => {
+      const cls = o.type === 'player' ? 'player' : '';
+      initList.innerHTML += `<span class="init-badge ${cls}">${o.name.split(' ')[0]} (${o.initiative})</span>`;
+    });
+
+    // Eşya butonunu devre dışı bırak, kullanılabilir consumable yoksa
+    const hasItems = (gState.character?.inventory || []).some(
+      i => i.type === 'consumable' && (i.count ?? 1) > 0
+    );
+    document.getElementById('bm-item-btn').disabled = !hasItems;
+  }
+
+  /* ── Battle Menu helpers ─────────────────────────────────────────── */
+
+  /** Hedef seçim listesini göster */
+  function bmShowTargets() {
+    if (gState.sending) return;
+    const combat = gState.combat;
+    if (!combat) return;
+    const alive = (combat.enemies || []).filter(e => e.alive && e.hp.current > 0);
+    if (!alive.length) return;
+
+    document.getElementById('bm-sub-label').textContent = 'HEDEF SEÇ';
+    const list = document.getElementById('bm-sub-list');
+    list.innerHTML = '';
+    alive.forEach(e => {
+      const pct = Math.max(0, (e.hp.current / e.hp.max) * 100);
+      const btn = document.createElement('button');
+      btn.className = 'bm-target-btn';
+      btn.innerHTML = `
+        <span class="tgt-icon">${e.icon}</span>
+        <span>${e.name}</span>
+        <div class="tgt-hp-bar"><div class="tgt-hp-fill" style="width:${pct}%"></div></div>
+        <span class="tgt-hp">${e.hp.current}/${e.hp.max}</span>`;
+      btn.onclick = () => bmAttack(e.id, e.name);
+      list.appendChild(btn);
+    });
+
+    document.getElementById('bm-sub-panel').classList.add('active');
+  }
+
+  /** Eşya listesini göster */
+  function bmShowItems() {
+    if (gState.sending) return;
+    const inventory = gState.character?.inventory || [];
+    const usable = inventory.filter(i => i.type === 'consumable' && (i.count ?? 1) > 0);
+    if (!usable.length) { toast('Kullanılabilir eşya yok!', 'error'); return; }
+
+    document.getElementById('bm-sub-label').textContent = 'EŞYA SEÇ';
+    const list = document.getElementById('bm-sub-list');
+    list.innerHTML = '';
+    usable.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'bm-item-btn';
+      btn.innerHTML = `
+        <span>🧪</span>
+        <span>${item.name}${item.heal ? ` (+${item.heal} Can)` : ''}</span>
+        <span class="itm-count">×${item.count ?? 1}</span>`;
+      btn.onclick = () => bmUseItem(idx, item.name);
+      list.appendChild(btn);
+    });
+
+    document.getElementById('bm-sub-panel').classList.add('active');
+  }
+
+  /** Alt paneli gizle */
+  function bmHideSub() {
+    document.getElementById('bm-sub-panel').classList.remove('active');
+    document.getElementById('bm-sub-list').innerHTML = '';
+  }
+
+  /** Beceri göstericisi */
+  function bmShowSkills() {
+    if (gState.sending) return;
+    const skills = gState.character?.skills_learned || [];
+    // Yalnızca aktif yetenekleri (active, spell) göster, pasifleri hariç tut.
+    const usable = skills.filter(s => s.type !== 'passive');
+    
+    if (!usable.length) { toast('Kullanılabilir aktif bir yeteneğiniz yok!', 'error'); return; }
+
+    document.getElementById('bm-sub-label').textContent = 'YETENEK SEÇ';
+    const list = document.getElementById('bm-sub-list');
+    list.innerHTML = '';
+    usable.forEach(skill => {
+      const btn = document.createElement('button');
+      btn.className = 'bm-item-btn';
+      btn.innerHTML = `
+        <span>${skill.type === 'spell' ? '🔮' : '⚔️'}</span>
+        <span style="flex:1; text-align:left; padding-left: 8px;">
+           <div style="font-weight:600; font-size:0.9rem;">${skill.name_tr}</div>
+           <div style="font-size:0.7rem; color:var(--text-faint); margin-top:2px; line-height:1.2;">${skill.description}</div>
+        </span>`;
+      btn.onclick = () => bmUseSkill(skill.id, skill.name_tr);
+      list.appendChild(btn);
+    });
+
+    document.getElementById('bm-sub-panel').classList.add('active');
+  }
+
+  /** Yetenek kullan */
+  async function bmUseSkill(skillId, skillName) {
+    bmHideSub();
+    await submitCombatAction({
+      action:        `[Yetenek] ${skillName} kullanıldı`,
+      combat_action: 'skill',
+      skill_id:      skillId,
+    });
+  }
+
+  /** Saldırı gönder */
+  async function bmAttack(targetId, targetName) {
+    bmHideSub();
+    await submitCombatAction({
+      action:        `${targetName}'a saldır`,
+      combat_action: 'attack',
+      target_id:     targetId,
+    });
+  }
+
+  /** Eşya kullan */
+  async function bmUseItem(itemIndex, itemName) {
+    bmHideSub();
+    await submitCombatAction({
+      action:        `${itemName} kullan`,
+      combat_action: 'item',
+      item_index:    itemIndex,
+    });
+  }
+
+  /** Kaç */
+  async function bmFlee() {
+    if (gState.sending) return;
+    if (!confirm('Savaştan kaçmak istiyor musun? (DEX kontrol DC 12)')) return;
+    await submitCombatAction({
+      action:        'kaç',
+      combat_action: 'flee',
+    });
+  }
+
+  async function flee() {
+    if (gState.sending) return;
+    if (!confirm('Savaştan kaçmak istiyor musun? (DEX kontrol DC 12)')) return;
+    gState.sending = true;
+    document.getElementById('send-btn').disabled = true;
+    try {
+      const res  = await fetch('/combat/flee', {method: 'POST'});
+      const data = await res.json();
+      gState.combat = data.combat;
+      if (data.character_hp) { gState.character.hp = data.character_hp; updateHP(data.character_hp); }
+      renderCombatPanel(gState.combat);
+      addDMMessage(data.message, null, gState.turn + 1);
+      toast(data.message, data.success ? 'gold' : 'error');
+    } catch(e) {
+      toast('Kaçma hatası: ' + e.message, 'error');
+    } finally {
+      gState.sending = false;
+      document.getElementById('send-btn').disabled = false;
+    }
+  }
+
+  /* ================================================================
+     MESSAGES
+  ================================================================ */
+  function addDMMessage(text, diceRoll, turn, animate=true) {
+    const wrap  = document.getElementById('chat-messages');
+    const el    = document.createElement('div');
+    el.className = `msg msg-dm`;
+
+    let chipHTML = '';
+    if (diceRoll) {
+      const chipClass = diceRoll.is_critical_hit ? 'crit' :
+                        diceRoll.is_critical_fail ? 'crit-fail' :
+                        diceRoll.success ? 'success' : 'failure';
+      const icon = diceRoll.is_critical_hit ? '🎯' :
+                   diceRoll.is_critical_fail ? '💀' :
+                   diceRoll.success ? '✓' : '✗';
+      const mod = diceRoll.modifier >= 0 ? `+${diceRoll.modifier}` : `${diceRoll.modifier}`;
+      chipHTML = `<div class="dice-chip ${chipClass}">
+        ${icon} ${diceRoll.stat ?? diceRoll.label ?? 'D20'} · ${diceRoll.raw}${mod} = <strong>${diceRoll.total}</strong> (ZS ${diceRoll.dc ?? '?'})
+      </div>`;
+    }
+
+    const turnLabel = turn > 0 ? `Tur ${turn}` : 'Açılış Sahnesi';
+
+    el.innerHTML = `
+      <div class="msg-bubble">
+        <div class="msg-header">
+          <div class="dm-avatar">♟</div>
+          <span class="msg-sender">Dungeon Master</span>
+          <span class="msg-turn">${turnLabel}</span>
+        </div>
+        <div class="msg-body" id="mbody-${turn}"></div>
+        ${chipHTML}
+      </div>`;
+
+    wrap.appendChild(el);
+
+    const bodyEl = el.querySelector('.msg-body');
+    if (animate) {
+      typewriter(bodyEl, formatText(text), 18, () => scrollToBottom());
+    } else {
+      bodyEl.innerHTML = formatText(text);
+    }
+  }
+
+  function addPlayerMessage(text, animate=true) {
+    const wrap = document.getElementById('chat-messages');
+    const el   = document.createElement('div');
+    el.className = `msg msg-player`;
+    el.innerHTML = `
+      <div class="msg-bubble">
+        <div class="msg-body">${escapeHtml(text)}</div>
+      </div>`;
+    wrap.appendChild(el);
+    if (animate) scrollToBottom();
+  }
+
+  function addTypingIndicator() {
+    const wrap = document.getElementById('chat-messages');
+    const el   = document.createElement('div');
+    el.id = 'typing-indicator';
+    el.className = 'msg msg-typing';
+    el.innerHTML = `<div class="msg-bubble"><div class="typing-dots">
+      <span></span><span></span><span></span>
+    </div></div>`;
+    wrap.appendChild(el);
+    scrollToBottom();
+  }
+
+  function removeTypingIndicator() {
+    const el = document.getElementById('typing-indicator');
+    if (el) el.remove();
+  }
+
+  /* ================================================================
+     ACTION SUBMIT — SSE Streaming
+  ================================================================ */
+
+  /** Serbest metin kutusundan gönderim (savaş dışı mod) */
+  async function submitAction() {
+    if (gState.sending) return;
+    const input  = document.getElementById('action-input');
+    const action = input.value.trim();
+    if (!action) return;
+
+    input.value = '';
+    input.style.height = '';
+
+    addPlayerMessage(action);
+    await _streamAction({ action });
+    input.focus();
+  }
+
+  /** Battle-menu butonlarından gönderim (savaş modu) */
+  async function submitCombatAction(payload) {
+    if (gState.sending) return;
+    addPlayerMessage(payload.action);
+    setBattleMenuDisabled(true);
+    await _streamAction(payload);
+    setBattleMenuDisabled(false);
+    // Savaş hâlâ devam ediyorsa menü görünür kalır; renderCombatPanel halleder
+  }
+
+  function setBattleMenuDisabled(disabled) {
+    document.querySelectorAll('#battle-menu .bm-btn').forEach(b => b.disabled = disabled);
+  }
+
+  /** Ortak SSE streaming gönderici */
+  async function _streamAction(payload) {
+    gState.sending = true;
+    document.getElementById('send-btn').disabled = true;
+    addTypingIndicator();
+
+    let dmBodyEl = null;
+    let diceEvt  = null;
+    let fullText = '';
+
+    try {
+      const response = await fetch('/action', {
+        method:  'POST',
+        headers: {'Content-Type': 'application/json'},
+        body:    JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const reader  = response.body.getReader();
+      const decoder = new TextDecoder();
+      let sseBuffer = '';
+
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+
+        sseBuffer += decoder.decode(value, {stream: true});
+        const parts = sseBuffer.split('\n\n');
+        sseBuffer   = parts.pop() ?? '';
+
+        for (const part of parts) {
+          const trimmed = part.trim();
+          if (!trimmed.startsWith('data: ')) continue;
+          let evt;
+          try { evt = JSON.parse(trimmed.slice(6)); } catch { continue; }
+
+          // ── META: Zar sonucu
+          if (evt.type === 'meta') {
+            removeTypingIndicator();
+            diceEvt = evt;
+            await animateDiceSSE(evt);
+            flashScreen(evt.success, evt.dice);
+            dmBodyEl = createDMShell(evt.turn);
+            scrollToBottom();
+
+          // ── TOKEN: LLM metni
+          } else if (evt.type === 'token') {
+            if (!dmBodyEl) { removeTypingIndicator(); dmBodyEl = createDMShell(gState.turn + 1); }
+            fullText += evt.text;
+            dmBodyEl.innerHTML = formatText(fullText);
+            scrollToBottom();
+
+          // ── DONE
+          } else if (evt.type === 'done') {
+            if (evt.character_hp) {
+              gState.character.hp = evt.character_hp;
+              updateHP(evt.character_hp);
+            }
+            if (evt.experience !== undefined) {
+              gState.character.experience = evt.experience;
+              updateXP(evt.experience);
+            }
+            if (evt.turn) {
+              gState.turn = evt.turn;
+              document.getElementById('hdr-turn').textContent = evt.turn;
+            }
+            if (diceEvt && dmBodyEl) {
+              dmBodyEl.closest('.msg-bubble')?.appendChild(makeDiceChip(diceEvt));
+            }
+            if (diceEvt) {
+              addToRollLog({...diceEvt.dice, stat:diceEvt.stat, dc:diceEvt.dc, success:diceEvt.success});
+            }
+            if (evt.combat !== undefined) {
+              gState.combat = evt.combat;
+              renderCombatPanel(evt.combat);
+            }
+            // Seviye / Stats guncelleme
+            if (evt.level_up && gState.character) {
+              // Seviyeyi de guncelle (level_up event de gelecek ama erken gosterim icin)
+              gState.character.experience = evt.experience;
+            }
+            if (gState.character && evt.rewards?.gold_gained > 0) {
+              const goldEl = document.getElementById('wi-gold');
+              if (goldEl) goldEl.textContent = `${gState.character.gold ?? '?'} altin`;
+            }
+            if (evt.rewards_msg) toast(evt.rewards_msg, 'gold');
+            if (evt.llm_used !== undefined) {
+              const badge = document.getElementById('llm-badge');
+              if (badge) {
+                badge.className   = evt.llm_used ? 'llm-badge llm-on' : 'llm-badge llm-off';
+                badge.textContent = evt.llm_used ? '🤖 Gemma3' : '📓 Mock DM';
+              }
+            }
+
+          // ── LEVEL_UP: Seviye atlama
+          } else if (evt.type === 'level_up') {
+            if (gState.character) {
+              gState.character.level = evt.new_level;
+            }
+            // Seviye badge guncelle
+            const lvlEl = document.getElementById('char-level');
+            if (lvlEl) lvlEl.textContent = `SEVIYE ${evt.new_level}`;
+            // Kazanilan yetenekleri sidebar'a ekle
+            const stEl = document.getElementById('skill-tags');
+            if (stEl && evt.gained_skills) {
+              evt.gained_skills.forEach(skillName => {
+                const el = document.createElement('div');
+                el.className = 'skill-tag skill-tag-learned skill-tag-new';
+                el.textContent = skillName;
+                stEl.appendChild(el);
+                setTimeout(() => el.classList.remove('skill-tag-new'), 2000);
+              });
+            }
+            // Buyuk bildirim goster
+            showLevelUpBanner(evt.new_level, evt.gained_skills);
+
+          // ── COMBAT_START: Otomatik savas tetiklendi
+          } else if (evt.type === 'combat_start') {
+            gState.combat = evt.combat;
+            renderCombatPanel(evt.combat);
+            const names = (evt.combat.enemies || []).map(e => `${e.icon || '⚔'} ${e.name}`).join(', ');
+            toast(`⚔ Savaş başladı! ${names}`, 'error');
+            // Canavar flavor text varsa savaş paneline ekle
+            if (evt.monster_flavor) {
+              const flavorEl = document.getElementById('combat-flavor');
+              if (flavorEl) {
+                flavorEl.textContent = evt.monster_flavor;
+                flavorEl.style.display = 'block';
+              } else {
+                // Inline olarak sohbet geçmişine ekle
+                const wrap = document.getElementById('chat-messages');
+                if (wrap) {
+                  const flDiv = document.createElement('div');
+                  flDiv.className = 'msg msg-system';
+                  flDiv.innerHTML = `<div class="msg-bubble" style="border-color:var(--red);color:var(--red-light);font-style:italic;">${evt.monster_flavor}</div>`;
+                  wrap.appendChild(flDiv);
+                  wrap.scrollTop = wrap.scrollHeight;
+                }
+              }
+            }
+
+          // ── CAMPAIGN_ADVANCE: Kampanya aşaması ilerledi
+          } else if (evt.type === 'campaign_advance') {
+            showCampaignAdvanceBanner(evt.stage, evt.title, evt.description);
+
+          // ── ERROR
+          } else if (evt.type === 'error') {
+            toast(`LLM: ${evt.msg}`, 'error');
+          }
+        }
+      }
+
+    } catch (err) {
+      removeTypingIndicator();
+      toast(`Hata: ${err.message}`, 'error');
+    } finally {
+      gState.sending = false;
+      document.getElementById('send-btn').disabled = false;
+    }
+  }
+
+
+  /**
+   * Boş bir DM mesaj balonu oluşturur ve body elementini döndürür.
+   * Streaming tokenlar buraya eklenir.
+   */
+  function createDMShell(turn) {
+
+    const wrap = document.getElementById('chat-messages');
+    const el   = document.createElement('div');
+    el.className = 'msg msg-dm';
+    el.id = `dm-shell-${turn}`;
+    const label = turn > 0 ? `Tur ${turn}` : 'Açılış Sahnesi';
+    el.innerHTML = `
+      <div class="msg-bubble">
+        <div class="msg-header">
+          <div class="dm-avatar">♟</div>
+          <span class="msg-sender">Dungeon Master</span>
+          <span class="msg-turn">${label}</span>
+        </div>
+        <div class="msg-body" id="dm-live-body"></div>
+      </div>`;
+    wrap.appendChild(el);
+    return el.querySelector('#dm-live-body');
+  }
+
+  /**
+   * Zar chip DOM elementi oluşturur (SSE meta event formatına göre).
+   */
+  function makeDiceChip(evt) {
+    const d = evt.dice;
+    const chipClass = d.is_critical_hit  ? 'crit' :
+                      d.is_critical_fail ? 'crit-fail' :
+                      evt.success        ? 'success' : 'failure';
+    const icon = d.is_critical_hit  ? '🎯' :
+                 d.is_critical_fail ? '💀' :
+                 evt.success        ? '✓' : '✗';
+    const mod  = d.modifier >= 0 ? `+${d.modifier}` : `${d.modifier}`;
+    const chip = document.createElement('div');
+    chip.className = `dice-chip ${chipClass}`;
+    chip.innerHTML = `${icon} ${evt.stat} · ${d.raw}${mod} = <strong>${d.total}</strong> (ZS ${evt.dc})`;
+    return chip;
+  }
+
+  /* ================================================================
+     DICE ANIMATION (SSE meta event format)
+  ================================================================ */
+  function animateDiceSSE(evt) {
+    return new Promise(resolve => {
+      const overlay  = document.getElementById('dice-overlay');
+      const numEl    = document.getElementById('dice-number');
+      const labelEl  = document.getElementById('dice-stat-label');
+      const brkEl    = document.getElementById('dice-breakdown');
+      const resEl    = document.getElementById('dice-result-text');
+      const dice     = evt.dice;
+
+      labelEl.textContent = `${evt.stat} KONTROLÜ · ZS ${evt.dc}`;
+      overlay.classList.add('show');
+
+      let steps = 0;
+      const SPINS = 22;
+      numEl.style.color = 'var(--text-muted)';
+
+      const iv = setInterval(() => {
+        steps++;
+        if (steps < SPINS) {
+          numEl.textContent = Math.floor(Math.random()*20)+1;
+        } else {
+          clearInterval(iv);
+          numEl.textContent = dice.raw;
+
+          if (dice.is_critical_hit) {
+            numEl.style.color = 'var(--gold-light)';
+            resEl.textContent = '🎯 KRİTİK BAŞARI!';
+            resEl.className   = 'dice-result-text crit';
+          } else if (dice.is_critical_fail) {
+            numEl.style.color = 'var(--red-light)';
+            resEl.textContent = '💀 KRİTİK BAŞARISIZLIK!';
+            resEl.className   = 'dice-result-text crit-fail';
+          } else if (evt.success) {
+            numEl.style.color = 'var(--green-light)';
+            resEl.textContent = '✓ BAŞARILI';
+            resEl.className   = 'dice-result-text success';
+          } else {
+            numEl.style.color = 'var(--red-light)';
+            resEl.textContent = '✗ BAŞARISIZ';
+            resEl.className   = 'dice-result-text failure';
+          }
+
+          const mod = dice.modifier;
+          const modS = mod >= 0 ? `+${mod}` : `${mod}`;
+          brkEl.textContent = `${dice.raw} ${modS} = ${dice.total}`;
+
+          setTimeout(() => {
+            overlay.classList.remove('show');
+            setTimeout(resolve, 200);
+          }, 1400);
+        }
+      }, 45);
+    });
+  }
+
+  // Eski format uyumluluğu (history render için gerekli değil ama korunur)
+  function animateDice(data) {
+    // Artık SSE üzerinden gelmiyor, tarihsel uyumluluk için
+    return Promise.resolve();
+  }
+
+  /* ================================================================
+     FLASH + VITALS
+  ================================================================ */
+  function flashScreen(success, diceRes) {
+    const el = document.getElementById('flash-overlay');
+    el.className = 'flash-overlay';
+    void el.offsetWidth; // reflow
+    if (diceRes.is_critical_fail || !success) el.className = 'flash-overlay fail';
+    else el.className = 'flash-overlay success';
+    setTimeout(() => el.className = 'flash-overlay', 700);
+  }
+
+  function updateHP(hp, animate=true) {
+    const pct = hp.current / hp.max;
+    const fill = document.getElementById('hp-fill');
+    document.getElementById('hp-text').textContent = `${hp.current}/${hp.max}`;
+    fill.style.width = `${pct*100}%`;
+
+    if (pct > .6)      { fill.style.background = 'var(--green)';  fill.style.animation = ''; }
+    else if (pct > .3) { fill.style.background = 'var(--amber)';  fill.style.animation = ''; }
+    else               { fill.style.background = 'var(--red)';    fill.style.animation = 'hp-pulse 1.2s ease-in-out infinite'; }
+  }
+
+  function updateMana(mana, animate=true) {
+    const pct = mana.current / mana.max;
+    document.getElementById('mana-fill').style.width = `${pct*100}%`;
+    document.getElementById('mana-text').textContent = `${mana.current}/${mana.max}`;
+  }
+
+  function updateXP(xp) {
+    // D&D 5e XP esikleri
+    const XP_TABLE = [0,300,900,2700,6500,14000,23000,34000,48000,64000,
+                      85000,100000,120000,140000,165000,195000,225000,265000,305000,355000];
+    let level = 1;
+    for (let i = 0; i < XP_TABLE.length; i++) {
+      if (xp >= XP_TABLE[i]) level = i + 1;
+    }
+    level = Math.min(level, 20);
+    const nextXP = XP_TABLE[level] ?? XP_TABLE[19];
+    const currXP = XP_TABLE[level - 1] ?? 0;
+    const pct = level >= 20 ? 100 : Math.min(((xp - currXP) / (nextXP - currXP)) * 100, 100);
+    document.getElementById('xp-fill').style.width = `${pct}%`;
+    document.getElementById('xp-text').textContent = `${xp} XP`;
+  }
+
+  /* ================================================================
+     ROLL LOG
+  ================================================================ */
+  function addToRollLog(roll) {
+    const log = document.getElementById('roll-log');
+
+    // First roll clears placeholder
+    if (gState.rollLog.length === 0) log.innerHTML = '';
+
+    gState.rollLog.unshift(roll);
+    if (gState.rollLog.length > 6) gState.rollLog.pop();
+
+    const resClass = roll.is_critical_hit ? 'c' : roll.is_critical_fail ? 'f' : roll.success ? 's' : 'f';
+    const icon     = roll.is_critical_hit ? '🎯' : roll.is_critical_fail ? '💀' : roll.success ? '✓' : '✗';
+    const mod      = roll.modifier >= 0 ? `+${roll.modifier}` : `${roll.modifier}`;
+
+    const entry = document.createElement('div');
+    entry.className = 'roll-entry';
+    entry.innerHTML = `
+      <span class="re-die">🎲</span>
+      <span class="re-stat">${roll.stat ?? 'D20'}</span>
+      <span>${roll.raw}${mod}</span>
+      <span class="re-total ${resClass}">${icon}${roll.total}</span>`;
+
+    log.insertBefore(entry, log.firstChild);
+    if (log.children.length > 6) log.removeChild(log.lastChild);
+  }
+
+  /* ================================================================
+     HELPERS
+  ================================================================ */
+  function typewriter(el, html, speed, onDone) {
+    // Strip to plain text for animation, then set html at end
+    const plain = html.replace(/<[^>]+>/g, '');
+    el.textContent = '';
+    let i = 0;
+    const iv = setInterval(() => {
+      i += 2;
+      if (i >= plain.length) {
+        clearInterval(iv);
+        el.innerHTML = html;
+        if (onDone) onDone();
+      } else {
+        el.textContent = plain.slice(0, i);
+        scrollToBottom();
+      }
+    }, speed);
+  }
+
+  function formatText(text) {
+    return escapeHtml(text)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/\n\n/g, '<br><br>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function scrollToBottom(smooth=true) {
+    const el = document.getElementById('chat-scroll');
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'instant' });
+  }
+
+  function toast(msg, type='gold') {
+    const el = document.getElementById('toast');
+    el.textContent  = msg;
+    el.className    = `show ${type}`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function newGame() {
+    if (confirm('Mevcut oyunu silip karakter olusturma ekranina donmek istiyor musun?')) {
+      window.location.href = '/';
+    }
+  }
+
+  function showLevelUpBanner(newLevel, gainedSkills) {
+    const banner = document.getElementById('levelup-banner');
+    if (!banner) return;
+    banner.querySelector('.lu-level').textContent = `SEVIYE ${newLevel}`;
+    const skillsEl = banner.querySelector('.lu-skills');
+    if (gainedSkills && gainedSkills.length) {
+      skillsEl.innerHTML = 'Yeni Yetenekler:<br><strong>' + gainedSkills.join(', ') + '</strong>';
+    } else {
+      skillsEl.textContent = '';
+    }
+    banner.classList.add('show');
+    setTimeout(() => banner.classList.remove('show'), 3500);
+  }
+
+  /**
+   * Kampanya aşaması ilerleme bildirimi — altın rengi, destansı stil.
+   */
+  function showCampaignAdvanceBanner(stage, title, description) {
+    let banner = document.getElementById('campaign-advance-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'campaign-advance-banner';
+      banner.style.cssText = [
+        'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8)',
+        'background:linear-gradient(135deg,#1a1200,#2d2200,#1a1200)',
+        'border:2px solid var(--gold);border-radius:12px',
+        'padding:32px 48px;text-align:center;z-index:9999',
+        'max-width:520px;width:90%',
+        'box-shadow:0 0 40px rgba(201,168,76,.4)',
+        'opacity:0;transition:all .5s cubic-bezier(.34,1.56,.64,1)',
+        'pointer-events:none'
+      ].join(';');
+      banner.innerHTML = `
+        <div style="font-size:.75rem;letter-spacing:.25em;color:var(--gold-dim);margin-bottom:6px">SENARYO AŞAMASI</div>
+        <div class="camp-stage" style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold-dim);margin-bottom:8px"></div>
+        <div class="camp-title" style="font-family:'Cinzel Decorative',serif;font-size:1.4rem;font-weight:700;color:var(--gold-light);margin-bottom:12px"></div>
+        <div class="camp-desc" style="color:#c9b97c;font-style:italic;font-size:.95rem;line-height:1.55"></div>
+        <div style="margin-top:16px;font-size:1.4rem">📜</div>
+      `;
+      document.body.appendChild(banner);
+    }
+    banner.querySelector('.camp-stage').textContent = `Aşama ${stage}`;
+    banner.querySelector('.camp-title').textContent = title || '';
+    const desc = description || '';
+    banner.querySelector('.camp-desc').textContent  = desc.slice(0, 200) + (desc.length > 200 ? '…' : '');
+    banner.style.opacity = '1';
+    banner.style.transform = 'translate(-50%,-50%) scale(1)';
+    setTimeout(() => {
+      banner.style.opacity = '0';
+      banner.style.transform = 'translate(-50%,-50%) scale(.9)';
+    }, 4500);
+    toast(`📜 Yeni aşama: ${title}`, 'gold');
+  }
+
+  /* ================================================================
+     INPUT SETUP
+  ================================================================ */
+  function setupInput() {
+    const input = document.getElementById('action-input');
+    const btn   = document.getElementById('send-btn');
+
+    // Auto-resize
+    input.addEventListener('input', () => {
+      input.style.height = '';
+      input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+    });
+
+    // Enter = gönder, Shift+Enter = yeni satır
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitAction();
+      }
+    });
+
+    btn.addEventListener('click', submitAction);
+  }
+  </script>
+</body>
+</html>

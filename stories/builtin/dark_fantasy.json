@@ -1,0 +1,329 @@
+{
+  "format_version": 1,
+  "campaign": {
+    "id": "dark_fantasy",
+    "title": "Shadowveil'in Gölgesi",
+    "summary": "Yıllar önce küçük bir kasabayı mahveden gizemli bir lanet yeniden canlanıyor. Eski Shadowveil Tavernası'nın altında, çok daha derin bir karanlık uyuyor. Kahraman bu lanetin kaynağını bulmalı ve bir daha uyanmamasını sağlamalı — ya da en azından hayatta kalmalı.",
+    "intro": "Kahraman tavernaya ulaştığında arka odada bir cesedi bulur. Üzerinde gizemli bir sembol var. Taverna sahibi Rowan öldürülenden habersizdir.",
+    "tone": "dark-fantasy, atmosferik ve gizemli",
+    "start": "tavern",
+    "author": "Dungeon Master AI"
+  },
+  "npcs": [
+    {
+      "id": "rowan",
+      "name": "Rowan",
+      "role": "Taverna Sahibi",
+      "personality": "Temkinli, bilge, bir sırrı var",
+      "disposition": 10,
+      "aliases": [
+        "rowan",
+        "taverna sahibi",
+        "tavernaci",
+        "barmen",
+        "hanci"
+      ]
+    },
+    {
+      "id": "old_merchant",
+      "name": "Yaşlı Tüccar Aldric",
+      "role": "Bilgi Kaynağı",
+      "personality": "Paranoyak, aşırı bilgili, içkiye düşkün",
+      "disposition": 0,
+      "aliases": [
+        "aldric",
+        "tuccar",
+        "yasli tuccar"
+      ],
+      "secret": {
+        "text": "Aldric, Gölge Haberci'ye harabelere giden yolu gösteren haritayı birkaç ay önce bir kese altın karşılığında kendisinin sattığını itiraf ediyor. O geceden beri suçluluğunu içkiyle bastırıyor.",
+        "dc": 14,
+        "hint": "Aldric içkisine sarılıyor, gözlerini kaçırıyor; konu harabelere gelince elleri titriyor."
+      }
+    },
+    {
+      "id": "shadow_herald",
+      "name": "Gölge Haberci",
+      "role": "Ana Antagonist Temsilcisi",
+      "personality": "Gizemli, tehditkâr, asla yüzünü göstermez",
+      "disposition": -70,
+      "aliases": [
+        "golge haberci",
+        "haberci"
+      ]
+    }
+  ],
+  "locations": {
+    "tavern": {
+      "name": "Shadowveil Tavernası",
+      "desc": "İs kokulu, alçak tavanlı eski bir taverna. Arka odada bulunan ceset herkesi tedirgin etmiş.",
+      "env": [
+        "tavern"
+      ],
+      "safe": true,
+      "encounter": 0,
+      "exits": [
+        "forest_path"
+      ],
+      "npcs": [
+        "rowan",
+        "old_merchant"
+      ]
+    },
+    "forest_path": {
+      "name": "Orman Yolu",
+      "desc": "Kasabadan ormana uzanan, köylülerin kaybolduğu çamurlu patika. Ağaç kabuklarında kazınmış semboller var.",
+      "env": [
+        "forest"
+      ],
+      "safe": false,
+      "encounter": 0.35,
+      "exits": [
+        "tavern",
+        "old_ruins",
+        "old_cemetery",
+        "cave_entrance"
+      ],
+      "npcs": [],
+      "min_stage": 2,
+      "locked_hint": "Yaşlı Tüccar Aldric ile konuşmadan ormana nereye gideceğini bilemezsin."
+    },
+    "old_ruins": {
+      "name": "Eski Harabeler",
+      "desc": "Yosun tutmuş taş sütunlar ve yıkık bir şapel. Burada bir zamanlar lanete karşı dua edilmiş.",
+      "env": [
+        "ruins"
+      ],
+      "safe": false,
+      "encounter": 0.45,
+      "exits": [
+        "forest_path"
+      ],
+      "npcs": [],
+      "min_stage": 2,
+      "loot": {
+        "name": "Kutsal Kandil",
+        "type": "quest_item",
+        "description": "Şapelin sunağında hâlâ yanan kandil. Lanet rünlerini söndürebilir."
+      },
+      "loot_note": "Şapelin sunağında, lanet rünlerini söndürebilecek Kutsal Kandil'i buluyorsun.",
+      "locked_hint": "Bu yol henüz kapalı.",
+      "hidden_spell": "magic_weapon"
+    },
+    "old_cemetery": {
+      "name": "Eski Mezarlık",
+      "desc": "Orman Yolu'ndan ayrılan, devrik taşlı, sisli bir kasaba mezarlığı. Taze ayak izleri ve sürüklenme izleri mezarlığın ortasındaki kulübeye çıkıyor.",
+      "env": [
+        "graveyard",
+        "ruins"
+      ],
+      "safe": false,
+      "encounter": 0.3,
+      "exits": [
+        "forest_path"
+      ],
+      "npcs": [],
+      "min_stage": 2,
+      "miniboss": {
+        "key": "grave_warden",
+        "name": "Mezar Bekçisi Morgath",
+        "icon": "🏮",
+        "ac": 13,
+        "base_hp": 8,
+        "hp_per_level": 6,
+        "damage": "1d8+1",
+        "xp": 300,
+        "gold": [
+          30,
+          50
+        ],
+        "flavor": "Tarikatın ölümden geri çağırdığı eski kasaba bekçisi. Paslı bir teber taşıyor, fenerinin ışığı yeşil yanıyor.",
+        "victory_note": "Morgath yere yığılınca cebinden kanlı bir harita düşüyor: köylülerin götürüldüğü mağaranın yeri işaretli."
+      },
+      "locked_hint": "Bu yol henüz kapalı.",
+      "hidden_spell": "bless",
+      "battle_map": {
+        "rows": [
+          "TTTTTTTTTTTTTT",
+          "TP..o..,.####T",
+          "TP....o..#E.#T",
+          "T..o.....+.E#T",
+          "T.....T..##.#T",
+          "T.o..,,.....BT",
+          "TP...,,.o..E.T",
+          "TP..o......E.T",
+          "T....o..T....T",
+          "TTTTTTTTTTTTTT"
+        ],
+        "note": "Devrik taşlı eski mezarlık; doğuda Mezar Bekçisi'nin kulübesi."
+      }
+    },
+    "cave_entrance": {
+      "name": "Mağara Girişi",
+      "desc": "Kayalıkların arasında, içinden soğuk bir nefes esen karanlık bir ağız. İzler buraya çıkıyor.",
+      "env": [
+        "cave"
+      ],
+      "safe": false,
+      "encounter": 0.4,
+      "exits": [
+        "forest_path",
+        "ritual_chamber"
+      ],
+      "npcs": [],
+      "min_stage": 3,
+      "locked_hint": "Mağaranın yerini bilmiyorsun. Eski Mezarlık'taki bekçinin üzerinde bir ipucu olmalı."
+    },
+    "ritual_chamber": {
+      "name": "Lanet Odası",
+      "desc": "Mağaranın dibinde, duvarları kanlı rünlerle örülü antik bir büyü odası. Lanet buradan yayılıyor.",
+      "env": [
+        "dungeon"
+      ],
+      "safe": false,
+      "encounter": 0,
+      "exits": [
+        "cave_entrance"
+      ],
+      "npcs": [
+        "shadow_herald"
+      ],
+      "min_stage": 3,
+      "requires_visit": "old_ruins",
+      "locked_hint": "Odanın kapısındaki lanet rünleri yolu kapatıyor. Eski Harabeler'deki şapelde onları söndürebilecek bir şey olmalı.",
+      "battle_map": {
+        "rows": [
+          "##############",
+          "#P..........E#",
+          "#P.T..,,..T..#",
+          "#....,..,....#",
+          "#..o.,~~,..E.#",
+          "#..o.,~~,..B.#",
+          "#....,..,..E.#",
+          "#P.T..,,..T..#",
+          "#P..........E#",
+          "##############"
+        ],
+        "note": "Kanlı rünlerle örülü büyü odası; ortada ritüel çukuru, çevresinde sütunlar."
+      }
+    }
+  },
+  "stages": [
+    {
+      "title": "Taverna'da İlk Kan",
+      "description": "Kahraman tavernaya ulaştığında arka odada bir cesedi bulur. Üzerinde gizemli bir sembol var. Taverna sahibi Rowan öldürülenden habersizdir.",
+      "objective": "Cesetteki sembolü tanıyabilecek Yaşlı Tüccar Aldric ile konuş.",
+      "trigger": {
+        "type": "start"
+      }
+    },
+    {
+      "title": "Ormanın Sesi",
+      "description": "Ormandaki köylüler kayboluyor. İzler bir mağaraya uzanıyor. Gece yarısı tuhaf sesler duyuluyor.",
+      "objective": "Köylülerin izini Orman Yolu'ndan Eski Mezarlık'a sür ve tarikatın bekçisini yen.",
+      "trigger": {
+        "type": "npc",
+        "target": "old_merchant"
+      }
+    },
+    {
+      "title": "Mağara Altındaki Sır",
+      "description": "Mağaranın derinliklerinde antik bir büyü odası var. Lanet buradan yayılıyor — ve biri onu kasıtlı uyandırmış.",
+      "objective": "Bekçinin haritasıyla Mağara Girişi'ni bul; lanet rünlerini söndürecek bir şey (Eski Harabeler) al ve Lanet Odası'na in.",
+      "trigger": {
+        "type": "miniboss",
+        "target": "grave_warden"
+      }
+    },
+    {
+      "title": "Son Yüzleşme",
+      "description": "Lanet odası bulundu. Gölge Haberci burada bekliyor. Asıl efendisi nerede? Kahraman bir seçimle karşı karşıya: lanetin kaynağını yok et ya da gücünü ele geçir.",
+      "objective": "Gölge Haberci'yi yen ve lanetin kaderini belirle.",
+      "trigger": {
+        "type": "location",
+        "target": "ritual_chamber"
+      }
+    }
+  ],
+  "boss": {
+    "key": "shadow_herald",
+    "name": "Gölge Haberci",
+    "icon": "👤",
+    "location": "ritual_chamber",
+    "ac": 13,
+    "base_hp": 18,
+    "hp_per_level": 10,
+    "damage": "1d8+2",
+    "xp": 600,
+    "gold": [
+      40,
+      80
+    ],
+    "flavor": "Yüzü olmayan, karanlıktan örülmüş bir figür. Sesi aynı anda her yerden geliyor.",
+    "loot": {
+      "name": "Gölge Mührü",
+      "type": "quest_item",
+      "description": "Lanetin kalbinden kopan soğuk bir taş."
+    }
+  },
+  "endings": [
+    {
+      "id": "light",
+      "title": "Laneti Yok Et",
+      "description": "Gölge Mührü'nü kır ve lanetin kaynağını sonsuza dek mühürle.",
+      "epilogue": "Mühür elinde paramparça olduğunda mağara derin bir iç çeker gibi sarsılıyor. Rünler birer birer sönüyor. Shadowveil'e döndüğünde Rowan ilk kez gülümsüyor; kayıp köylülerin bazıları sisin içinden sendeleyerek eve dönüyor. Kasaba seni bir kahraman olarak hatırlayacak — ve lanet bir daha uyanmayacak."
+    },
+    {
+      "id": "dark",
+      "title": "Gücü Ele Geçir",
+      "description": "Mührü kendi kanınla besle ve lanetin gücünü kendine bağla.",
+      "epilogue": "Mühür kanını içtiğinde damarlarında buz gibi bir güç dolaşıyor. Gölgeler artık sana itaat ediyor. Shadowveil'e döndüğünde köpekler havlamayı kesiyor, insanlar gözlerini kaçırıyor. Laneti durdurdun — çünkü artık lanet sensin."
+    }
+  ],
+  "side_quests": [
+    {
+      "id": "rowan_brother",
+      "title": "Rowan'ın Kayıp Kardeşi",
+      "giver": "rowan",
+      "min_stage": 1,
+      "location": "forest_path",
+      "fights": 1,
+      "item": {
+        "name": "Parçalanmış Av Borusu",
+        "type": "quest_item",
+        "description": "Eddric'in av borusu; üzerinde pençe izleri var."
+      },
+      "offer": "Rowan'ın küçük kardeşi Eddric avlanmak için Orman Yolu'na gitti ve hiç dönmedi.",
+      "objective": "Orman Yolu'nda bir savaş kazan ve Eddric'in izini bul.",
+      "return_objective": "Eddric'in av borusunu Rowan'a götür ve olanları anlat.",
+      "found_note": "Savaşın ardından çalıların arasında parçalanmış bir av borusu buluyor: Eddric'in borusu.",
+      "complete_note": "Oyuncu Eddric'in av borusunu Rowan'a veriyor. Rowan'ın acısını ve minnetini anlat.",
+      "reward": {
+        "gold": 25,
+        "xp": 50
+      }
+    },
+    {
+      "id": "aldric_chest",
+      "title": "Aldric'in Mühürlü Sandığı",
+      "giver": "old_merchant",
+      "min_stage": 2,
+      "location": "old_ruins",
+      "fights": 0,
+      "item": {
+        "name": "Tüccar Defteri",
+        "type": "quest_item",
+        "description": "Aldric'in kervanının kayıtları; son sayfada tuhaf bir sevkiyat."
+      },
+      "offer": "Aldric'in kervanı yıllar önce Eski Harabeler'de yağmalandı; mühürlü sandığındaki defter hâlâ orada.",
+      "objective": "Eski Harabeler'de Aldric'in mühürlü sandığını bul.",
+      "return_objective": "Tüccar Defteri'ni Aldric'e götür.",
+      "found_note": "Yıkık bir kemerin altında mühürlü bir sandık buluyor; içinde Aldric'in defteri var.",
+      "complete_note": "Oyuncu defteri Aldric'e veriyor. Defterde tarikatın yıllar önce harabelere gizlice kara mum ve kemik tozu taşıttığı yazıyor; Aldric bunu ürpererek fark ediyor.",
+      "reward": {
+        "gold": 40,
+        "xp": 50
+      }
+    }
+  ]
+}

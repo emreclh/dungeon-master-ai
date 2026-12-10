@@ -1,0 +1,321 @@
+{
+  "format_version": 1,
+  "campaign": {
+    "id": "nature_horror",
+    "title": "Orman Ruhu'nun Laneti",
+    "summary": "Ormana girenlerin dönmediği söyleniyor. Avcılar kayboluyor, hayvanlar deliriyor, ağaçlar geceleri hareket ediyor. Ormanın kalbinde lanetlenmiş bir ruh var — bir zamanlar ormancı olan, şimdi ise ormanın kendisi olan biri. Onu özgürleştirmek mi, yoksa yok etmek mi?",
+    "intro": "İzci Lyra ile karşılaşma. Ormana girmek için bilgi toplanmalı. İlk karanlık belirti: deri giysili bir ceset, yüzü bitki kökleriyle örtülü.",
+    "tone": "dark-fantasy, atmosferik ve gizemli",
+    "start": "forest_gate",
+    "author": "Dungeon Master AI"
+  },
+  "npcs": [
+    {
+      "id": "ranger_scout",
+      "name": "İzci Lyra",
+      "role": "Rehber / Yardımcı",
+      "personality": "Cesur, pratik, ormana saygılı",
+      "disposition": 20,
+      "aliases": [
+        "lyra",
+        "izci"
+      ],
+      "secret": {
+        "text": "Lyra, Aldenmor'un bir zamanlar akıl hocası olduğunu ve onu avcılardan korumak için izleri bilerek başka yöne çevirdiğini itiraf ediyor.",
+        "dc": 14,
+        "hint": "Lyra, kayıp avcıların izlerinden söz ederken bakışlarını ormanın derinlerine kaçırıyor."
+      }
+    },
+    {
+      "id": "druids_ghost",
+      "name": "Druid'in Hayaleti",
+      "role": "Bilgi Kaynağı",
+      "personality": "Melankolik, pişman, yardım etmek istiyor",
+      "disposition": 0,
+      "aliases": [
+        "druid",
+        "hayalet"
+      ]
+    },
+    {
+      "id": "forest_wraith_boss",
+      "name": "Orman Ruhu Aldenmor",
+      "role": "Ana Antagonist / Kurban",
+      "personality": "Lanetlenmiş eski ormancı, acısını öfkeyle yönetiyor",
+      "disposition": -80,
+      "aliases": [
+        "aldenmor",
+        "orman ruhu"
+      ]
+    }
+  ],
+  "locations": {
+    "forest_gate": {
+      "name": "Gölgeli Orman Girişi",
+      "desc": "Avcıların terk ettiği bir kamp. Ağaçların arasından gelen sis gün ışığını yutuyor.",
+      "env": [
+        "forest"
+      ],
+      "safe": true,
+      "encounter": 0,
+      "exits": [
+        "deep_forest"
+      ],
+      "npcs": [
+        "ranger_scout"
+      ]
+    },
+    "deep_forest": {
+      "name": "Derin Orman",
+      "desc": "Gövdeleri insan yüzlerine benzeyen yaşlı ağaçlar. Hayvanların gözleri karanlıkta parlıyor.",
+      "env": [
+        "forest"
+      ],
+      "safe": false,
+      "encounter": 0.4,
+      "exits": [
+        "forest_gate",
+        "swamp_path",
+        "old_mill",
+        "ancient_grove"
+      ],
+      "npcs": []
+    },
+    "old_mill": {
+      "name": "Terk Edilmiş Değirmen",
+      "desc": "Derin Orman'da, çarkını kökler sarmış eski bir su değirmeni. İçeriden gıcırtılar ve boğuk yardım çığlıkları geliyor.",
+      "env": [
+        "forest",
+        "swamp"
+      ],
+      "safe": false,
+      "encounter": 0.25,
+      "exits": [
+        "deep_forest"
+      ],
+      "npcs": [],
+      "min_stage": 2,
+      "miniboss": {
+        "key": "rootbound_miller",
+        "name": "Kökbağlı Değirmenci",
+        "icon": "🪵",
+        "ac": 13,
+        "base_hp": 8,
+        "hp_per_level": 6,
+        "damage": "1d8+1",
+        "xp": 300,
+        "gold": [
+          30,
+          50
+        ],
+        "flavor": "Lanetin ilk kurbanı; yarı insan yarı kök, sesi gıcırdayan bir çark gibi.",
+        "victory_note": "Değirmenci devrilince kök kozalar çözülüyor; kayıp avcılar nefes nefese kurtuluyor ve sana Kadim Koru'ya giden gizli patikayı gösteriyor."
+      },
+      "locked_hint": "Bu yol henüz kapalı.",
+      "hidden_spell": "spike_growth",
+      "battle_map": {
+        "rows": [
+          "TTTTTTTTTTTTTT",
+          "TP..~.#####.ET",
+          "TP..~.#..o..ET",
+          "T...,.+......T",
+          "T.o.~.#.oo.B.T",
+          "T...~.#.oo...T",
+          "TP..,.+......T",
+          "TP..~.#..o..ET",
+          "T.T.~.#####.ET",
+          "TTTTTTTTTTTTTT"
+        ],
+        "note": "Köklerin sardığı değirmenin içi ve önündeki su arkı; değirmen taşı ortada."
+      }
+    },
+    "swamp_path": {
+      "name": "Bataklık Yolu",
+      "desc": "Kokuşmuş suyun üstünde çürümüş kütükler. Kaybolan avcıların eşyaları burada saçılmış.",
+      "env": [
+        "swamp"
+      ],
+      "safe": false,
+      "encounter": 0.45,
+      "exits": [
+        "deep_forest"
+      ],
+      "npcs": [],
+      "min_stage": 2,
+      "loot": {
+        "name": "Avcı Merhemi",
+        "type": "consumable",
+        "heal": 10,
+        "count": 2
+      },
+      "locked_hint": "Bu yol henüz kapalı.",
+      "loot_note": "Oyuncu burada Avcı Merhemi buluyor."
+    },
+    "ancient_grove": {
+      "name": "Kadim Koru",
+      "desc": "Taş bir çemberin ortasında yükselen dev bir meşe. Havada fısıltılar dolaşıyor.",
+      "env": [
+        "forest"
+      ],
+      "safe": false,
+      "encounter": 0.2,
+      "exits": [
+        "deep_forest",
+        "forest_heart"
+      ],
+      "npcs": [
+        "druids_ghost"
+      ],
+      "min_stage": 3,
+      "locked_hint": "Koruya giden patikayı yalnızca kayıp avcılar biliyor. Onları Terk Edilmiş Değirmen'de bul.",
+      "hidden_spell": "barkskin"
+    },
+    "forest_heart": {
+      "name": "Orman Kalbi",
+      "desc": "Kökleri gökyüzüne uzanan, nabız gibi atan devasa bir ağaç. Aldenmor burada.",
+      "env": [
+        "forest"
+      ],
+      "safe": false,
+      "encounter": 0,
+      "exits": [
+        "ancient_grove"
+      ],
+      "npcs": [
+        "forest_wraith_boss"
+      ],
+      "min_stage": 3,
+      "requires_npc": "druids_ghost",
+      "locked_hint": "Druid'in Hayaleti ile konuşup Aldenmor'un sırrını öğrenmeden Orman Kalbi'ne yol açılmıyor.",
+      "battle_map": {
+        "rows": [
+          "TTTTTTTTTTTTTT",
+          "TP..,,...T..ET",
+          "TP.T....,,...T",
+          "T....oo....E.T",
+          "T..,..o..,.TTT",
+          "T.,......,.BTT",
+          "T....oo....TTT",
+          "TP.T....,,.E.T",
+          "TP..,,...T..ET",
+          "TTTTTTTTTTTTTT"
+        ],
+        "note": "Aldenmor'un nabız gibi atan gövdesi önünde, devasa köklerle kaplı açıklık."
+      }
+    }
+  },
+  "stages": [
+    {
+      "title": "Ormanın Kapısı",
+      "description": "İzci Lyra ile karşılaşma. Ormana girmek için bilgi toplanmalı. İlk karanlık belirti: deri giysili bir ceset, yüzü bitki kökleriyle örtülü.",
+      "objective": "İzci Lyra'dan bilgi al ve Derin Orman'a gir.",
+      "trigger": {
+        "type": "start"
+      }
+    },
+    {
+      "title": "Ormanın Sesi",
+      "description": "Derin ormanda tuhaf semboller, kaybolmuş avcıların izleri. Hayvanlar saldırganlıkla yaklaşıyor.",
+      "objective": "Kayıp avcıların izini Terk Edilmiş Değirmen'e sür ve onları kökten kurtar.",
+      "trigger": {
+        "type": "location",
+        "target": "deep_forest"
+      }
+    },
+    {
+      "title": "Druid'in Sırrı",
+      "description": "Druid'in hayaletiyle karşılaşma. Orman Ruhu Aldenmor'un hikâyesi ortaya çıkıyor: bir lanet, bir ihanet, ve yüzyıllar önce yapılan yanlış bir seçim.",
+      "objective": "Avcıların gösterdiği patikadan Kadim Koru'ya git, Druid'in Hayaleti ile konuş, ardından Orman Kalbi'ne ilerle.",
+      "trigger": {
+        "type": "miniboss",
+        "target": "rootbound_miller"
+      }
+    },
+    {
+      "title": "Ormanın Kalbi",
+      "description": "Aldenmor ile karşılaşma. Dövüş kaçınılmaz gibi görünüyor — ama değil. Doğru sözler, doğru eylemler onu özgürleştirebilir. Ya da güç kullanarak hayatta kalmak gerekecek.",
+      "objective": "Orman Ruhu Aldenmor'la yüzleş.",
+      "trigger": {
+        "type": "location",
+        "target": "forest_heart"
+      }
+    }
+  ],
+  "boss": {
+    "key": "forest_wraith_boss",
+    "name": "Orman Ruhu Aldenmor",
+    "icon": "🌳",
+    "location": "forest_heart",
+    "ac": 13,
+    "base_hp": 20,
+    "hp_per_level": 11,
+    "damage": "1d8+3",
+    "xp": 700,
+    "gold": [
+      30,
+      70
+    ],
+    "flavor": "Kabuk ve kökten bir beden, gözlerinde yüzyıllık bir acı. Her adımında toprak inliyor.",
+    "loot": {
+      "name": "Aldenmor'un Tohumu",
+      "type": "quest_item",
+      "description": "Hâlâ sıcak, içinde bir kalp atışı var."
+    }
+  },
+  "endings": [
+    {
+      "id": "free",
+      "title": "Aldenmor'u Özgürleştir",
+      "description": "Druid'in öğrettiği sözleri söyle ve ormancının ruhunu lanetten kurtar.",
+      "epilogue": "Sözleri söylediğinde kökler gevşiyor; kabuğun altından yaşlı bir adamın yüzü beliriyor. Aldenmor teşekkür eder gibi başını eğip ışığa karışıyor. Sis dağılıyor, kuşlar geri dönüyor. Lyra ormanın yeniden nefes aldığını söylüyor — ve bu kez avcılar evlerine dönüyor."
+    },
+    {
+      "id": "destroy",
+      "title": "Aldenmor'u Yok Et",
+      "description": "Tohumu ez ve laneti ruhla birlikte sonsuza dek sonlandır.",
+      "epilogue": "Tohum avucunda çatlıyor ve orman tek bir çığlıkla susuyor. Ağaçlar kururken lanet de ölüyor. Orman artık kimseyi yutmuyor; ama eskisi gibi şarkı da söylemiyor. Köylüler seni kurtarıcı olarak anıyor, druidler ise adını hiç anmıyor."
+    }
+  ],
+  "side_quests": [
+    {
+      "id": "lyra_wolves",
+      "title": "Kurt Sürüsü",
+      "giver": "ranger_scout",
+      "min_stage": 1,
+      "location": "deep_forest",
+      "fights": 2,
+      "item": null,
+      "offer": "Lyra, Derin Orman'daki bir kurt sürüsünün avcıların yolunu kestiğini söylüyor.",
+      "objective": "Derin Orman'da iki savaş kazan.",
+      "return_objective": "Yolun temizlendiğini Lyra'ya haber ver.",
+      "found_note": "Sürünün son kurtları da kaçıyor; orman yolu artık güvenli.",
+      "complete_note": "Oyuncu yolun temizlendiğini Lyra'ya haber veriyor. Lyra onu takdirle selamlıyor.",
+      "reward": {
+        "gold": 30,
+        "xp": 50
+      }
+    },
+    {
+      "id": "druid_talisman",
+      "title": "Druid'in Son Dileği",
+      "giver": "druids_ghost",
+      "min_stage": 3,
+      "location": "swamp_path",
+      "fights": 0,
+      "item": {
+        "name": "Druid Tılsımı",
+        "type": "quest_item",
+        "description": "Yosun tutmuş meşe tılsımı; dokununca hafifçe ısınıyor."
+      },
+      "offer": "Druid'in Hayaleti, Bataklık Yolu'nda kaybettiği tılsımını geri istiyor.",
+      "objective": "Bataklık Yolu'nda Druid'in tılsımını bul.",
+      "return_objective": "Tılsımı Kadim Koru'daki Druid'in Hayaleti'ne götür.",
+      "found_note": "Çamurun içinde yarı gömülü, yosun tutmuş bir meşe tılsımı parlıyor.",
+      "complete_note": "Oyuncu tılsımı Druid'in Hayaleti'ne veriyor. Hayalet, Aldenmor'un bir zamanlar ormanın koruyucusu olduğunu ve laneti kendi öfkesinden doğurduğunu fısıldıyor.",
+      "reward": {
+        "gold": 40,
+        "xp": 50
+      }
+    }
+  ]
+}
